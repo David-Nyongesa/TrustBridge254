@@ -35,3 +35,17 @@ export function formatPhone(stored) {
   const rest = String(stored).slice(3);
   return `0${rest.slice(0, 3)} ${rest.slice(3, 6)} ${rest.slice(6)}`;
 }
+
+const relative = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" });
+
+export function formatRelative(iso, now = new Date()) {
+  const seconds = Math.round((new Date(iso) - now) / 1000);
+  const minutes = Math.round(seconds / 60);
+  const hours = Math.round(minutes / 60);
+  const days = Math.round(hours / 24);
+  if (Math.abs(seconds) < 60) return "just now";
+  if (Math.abs(minutes) < 60) return relative.format(minutes, "minute");
+  if (Math.abs(hours) < 24) return relative.format(hours, "hour");
+  if (Math.abs(days) < 7) return relative.format(days, "day");
+  return formatDateTime(iso).split(",")[0];
+}

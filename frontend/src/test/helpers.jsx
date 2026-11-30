@@ -34,6 +34,7 @@ function reply(status, body) {
  */
 export function mockApi(routes) {
   const calls = [];
+  calls.api = () => calls.filter((call) => !call.path.startsWith("/api/me/notifications"));
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options = {}) => {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
     const method = options.method || "GET";
@@ -53,7 +54,11 @@ export function mockApi(routes) {
 export function signIn(user = LANDLORD, routes = {}) {
   localStorage.setItem("tb254.access", "access-1");
   localStorage.setItem("tb254.refresh", "refresh-1");
-  return mockApi({ "GET /api/me": { body: user }, ...routes });
+  return mockApi({
+    "GET /api/me": { body: user },
+    "GET /api/me/notifications": { body: { unread: 0, items: [] } },
+    ...routes,
+  });
 }
 
 export function renderAt(path, store = makeStore()) {

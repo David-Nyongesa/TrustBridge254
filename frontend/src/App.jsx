@@ -6,8 +6,9 @@ import AuthLayout from "./components/AuthLayout";
 import CommandPalette from "./components/CommandPalette";
 import DashboardLayout from "./components/DashboardLayout";
 import PublicLayout from "./components/PublicLayout";
-import RequireAuth from "./components/RequireAuth";
+import RequireAuth, { RequirePermission } from "./components/RequireAuth";
 import Toaster from "./components/Toaster";
+import IdentityPage from "./pages/account/IdentityPage";
 import OverviewPage from "./pages/account/OverviewPage";
 import ProfilePage from "./pages/account/ProfilePage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
@@ -19,6 +20,9 @@ import VerifyPage from "./pages/auth/VerifyPage";
 import HomePage from "./pages/HomePage";
 import PrivacyPage from "./pages/PrivacyPage";
 import StatusPage from "./pages/StatusPage";
+import IdentityQueuePage from "./pages/admin/IdentityQueuePage";
+import ListingQueuePage from "./pages/admin/ListingQueuePage";
+import UsersPage from "./pages/admin/UsersPage";
 import { loadCurrentUser, selectAuthStatus } from "./store/authSlice";
 
 function NotFound() {
@@ -72,6 +76,16 @@ export default function App() {
           <Route element={<DashboardLayout />}>
             <Route path="account" element={<OverviewPage />} />
             <Route path="account/profile" element={<ProfilePage />} />
+            <Route element={<RequirePermission anyOf={["can_submit_identity"]} />}>
+              <Route path="account/identity" element={<IdentityPage />} />
+            </Route>
+            <Route element={<RequirePermission anyOf={["can_review_listings"]} />}>
+              <Route path="admin/listings" element={<ListingQueuePage />} />
+            </Route>
+            <Route element={<RequirePermission anyOf={["can_manage_users"]} />}>
+              <Route path="admin/identity" element={<IdentityQueuePage />} />
+              <Route path="admin/users" element={<UsersPage />} />
+            </Route>
           </Route>
         </Route>
       </Routes>

@@ -144,7 +144,7 @@ describe("session", () => {
     renderAt("/account");
 
     expect(await screen.findByRole("heading", { name: /Wanjiku$/ })).toBeInTheDocument();
-    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+    expect(calls.api().map((c) => `${c.method} ${c.path}`)).toEqual([
       "GET /api/me",
       "POST /api/auth/refresh",
       "GET /api/me",
@@ -171,19 +171,25 @@ describe("session", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
 
     expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
-    expect(calls.at(-1).body).toEqual({ refresh_token: "refresh-1" });
+    expect(calls.api().at(-1).body).toEqual({ refresh_token: "refresh-1" });
     expect(localStorage.getItem("tb254.access")).toBeNull();
   });
 });
 
 describe("account", () => {
   it("shows a role-aware sidebar", async () => {
-    signIn(userWith({ role: "renter", full_name: "Otieno Ouma" }));
+    signIn(
+      userWith({
+        role: "renter",
+        full_name: "Otieno Ouma",
+        permissions: ["can_rent", "can_submit_identity"],
+      }),
+    );
     renderAt("/account");
 
     const nav = await screen.findByRole("navigation", { name: "Account" });
     const labels = [...nav.querySelectorAll("a")].map((a) => a.textContent);
-    expect(labels).toEqual(["Overview", "Profile", "Browse rentals"]);
+    expect(labels).toEqual(["Overview", "Verify identity", "Profile", "Browse rentals"]);
     expect(within(screen.getByRole("complementary")).getByText("Renter")).toBeInTheDocument();
   });
 
@@ -197,11 +203,11 @@ describe("account", () => {
     await userEvent.type(payout, "0722 111 222");
     await userEvent.click(screen.getByRole("button", { name: "Save profile" }));
     expect(await screen.findByText("Profile saved.")).toBeInTheDocument();
-    expect(calls.at(-1).body.payout_phone).toBe("0722 111 222");
+    expect(calls.api().at(-1).body.payout_phone).toBe("0722 111 222");
 
     await userEvent.clear(payout);
     await userEvent.click(screen.getByRole("button", { name: "Save profile" }));
-    await waitFor(() => expect(calls.at(-1).body.payout_phone).toBeNull());
+    await waitFor(() => expect(calls.api().at(-1).body.payout_phone).toBeNull());
   });
 
   it("asks for the SMS code when the phone is not confirmed", async () => {

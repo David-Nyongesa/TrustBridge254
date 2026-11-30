@@ -4,6 +4,7 @@ import pkgutil
 from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from app.cli import create_admin
 from app.config import Config
 from app.errors import register_error_handlers
 from app.extensions import api, cors, db, jwt, limiter, migrate
@@ -32,4 +33,5 @@ def create_app(config_class=Config):
             api.register_blueprint(module.blp)
 
     register_error_handlers(app)
+    app.cli.add_command(create_admin)
     return app

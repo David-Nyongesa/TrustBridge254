@@ -23,6 +23,8 @@ the landlord assigned to that property. Requests without a valid token get `401`
 | GET | `/api/me` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | PATCH | `/api/me` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | POST | `/api/me/password` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/me/notifications` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| POST | `/api/me/notifications/read` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | GET | `/api/me/identity` | — | ✓ | ✓ | ✓ | ✓ |
 | POST | `/api/me/identity` | — | ✓ | ✓ | ✓ | ✓ |
 | GET | `/api/properties` | — | ✓ | — | ✓ | — |
@@ -56,3 +58,5 @@ the landlord assigned to that property. Requests without a valid token get `401`
 
 Registration, sign-in, search (`GET /api/listings`, `GET /api/listings/{id}`,
 `GET /api/listings/{id}/availability`) and `GET /api/counties` need no account.
+
+`backend/tests/test_permission_matrix.py` reads this table and checks every row against the API.

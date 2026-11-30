@@ -7,6 +7,7 @@ import { accountLinks, BROWSE_LINK } from "../lib/navigation";
 import { selectUser, signOut } from "../store/authSlice";
 import { ROLE_LABELS } from "../utils/labels";
 import Logo from "./Logo";
+import NotificationBell from "./NotificationBell";
 import SearchButton from "./SearchButton";
 import ThemeToggle from "./ThemeToggle";
 import { Avatar, IconButton } from "./ui";
@@ -120,6 +121,7 @@ export default function DashboardLayout() {
           <div className="ml-auto flex items-center gap-1.5">
             <SearchButton tone="light" />
             <ThemeToggle className="text-muted" />
+            <NotificationBell />
           </div>
         </header>
         <main id="main" className="w-full max-w-6xl flex-1 p-4 md:p-10">
