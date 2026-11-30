@@ -51,6 +51,7 @@ class User(TimestampMixin, db.Model):
     can_list_vehicles = False
     can_manage_for_landlords = False
     can_rent = False
+    can_submit_identity = True
 
     def set_password(self, raw_password: str) -> None:
         self.password_hash = generate_password_hash(raw_password)
@@ -74,6 +75,7 @@ class Admin(User):
     __mapper_args__ = {"polymorphic_identity": "admin"}
     can_manage_users = True
     can_review_listings = True
+    can_submit_identity = False
 
 
 class Landlord(User):

@@ -32,6 +32,7 @@ class Listing(TimestampMixin, db.Model):
     owner_id = db.Column(
         db.Integer, db.ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
     )
+    agent_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), index=True)
     category = db.Column(db.String(12), nullable=False)
     title = db.Column(db.String(140), nullable=False)
     description = db.Column(db.Text)
@@ -47,6 +48,7 @@ class Listing(TimestampMixin, db.Model):
     published_at = db.Column(db.DateTime(timezone=True))
 
     owner = db.relationship("User", foreign_keys=[owner_id])
+    agent = db.relationship("User", foreign_keys=[agent_id])
     county = db.relationship("County")
     units = db.relationship("Unit", back_populates="listing", cascade="all, delete-orphan")
     vehicle = db.relationship(
