@@ -1,3 +1,7 @@
+Closes #<!-- issue number -->
+
+Stories: US-<!-- story numbers -->
+
 ## How did you test it?
 
 - [ ] Tests added or updated
