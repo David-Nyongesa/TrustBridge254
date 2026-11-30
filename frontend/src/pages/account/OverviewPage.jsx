@@ -3,6 +3,8 @@ import {
   CircleCheck,
   CircleDashed,
   ClipboardCheck,
+  Clock3,
+  Eye,
   ScanFace,
   Search,
   UserRound,
@@ -61,6 +63,42 @@ export function accountChecks(user) {
   ];
 }
 
+function OwnerSummary({ user }) {
+  const isVehicleOwner = user.permissions.includes("can_list_vehicles");
+  const listings = useResource(isVehicleOwner ? "/api/vehicles" : "/api/properties");
+  const items = listings.data || [];
+  const count = (status) => items.filter((item) => item.status === status).length;
+  const tiles = [
+    ["Live listings", count("active"), Eye],
+    ["In review", count("pending_review"), Clock3],
+    ["Drafts", count("draft") + count("rejected"), CircleDashed],
+  ];
+  return (
+    <Link
+      to="/account/listings"
+      className="group grid gap-4 rounded-3xl border border-line bg-surface p-5 shadow-card transition hover:shadow-lift sm:grid-cols-[repeat(3,minmax(0,1fr))_auto]"
+    >
+      {tiles.map(([label, value, Icon]) => (
+        <span key={label} className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gold-tint text-accent">
+            <Icon size={22} aria-hidden="true" />
+          </span>
+          <span>
+            <span className="block text-2xl font-extrabold text-heading">
+              {listings.data ? value : <Skeleton className="h-7 w-8" />}
+            </span>
+            <span className="text-sm font-semibold text-muted">{label}</span>
+          </span>
+        </span>
+      ))}
+      <span className="flex items-center gap-1 self-center font-bold text-link">
+        {isVehicleOwner ? "My vehicles" : "My listings"}
+        <ArrowRight size={16} aria-hidden="true" className="transition group-hover:translate-x-1" />
+      </span>
+    </Link>
+  );
+}
+
 function AdminSummary() {
   const listings = useResource("/api/admin/listings");
   const identities = useResource("/api/admin/identity-checks");
@@ -96,6 +134,8 @@ function AdminSummary() {
   );
 }
 
+const OWNER_PERMISSIONS = ["can_list_properties", "can_manage_for_landlords", "can_list_vehicles"];
+
 const QUICK_LINKS = [
   { to: "/houses", label: "Browse rentals", icon: Search },
   { to: "/account/profile", label: "Edit your profile", icon: UserRound },
@@ -130,6 +170,7 @@ export default function OverviewPage() {
       </section>
 
       {user.permissions.includes("can_review_listings") && <AdminSummary />}
+      {OWNER_PERMISSIONS.some((p) => user.permissions.includes(p)) && <OwnerSummary user={user} />}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card>

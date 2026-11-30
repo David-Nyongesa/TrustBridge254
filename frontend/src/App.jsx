@@ -23,7 +23,15 @@ import StatusPage from "./pages/StatusPage";
 import IdentityQueuePage from "./pages/admin/IdentityQueuePage";
 import ListingQueuePage from "./pages/admin/ListingQueuePage";
 import UsersPage from "./pages/admin/UsersPage";
+import ManagePropertyPage from "./pages/owner/ManagePropertyPage";
+import ManageVehiclePage from "./pages/owner/ManageVehiclePage";
+import MyListingsPage from "./pages/owner/MyListingsPage";
+import NewPropertyPage from "./pages/owner/NewPropertyPage";
+import NewVehiclePage from "./pages/owner/NewVehiclePage";
 import { loadCurrentUser, selectAuthStatus } from "./store/authSlice";
+
+const PROPERTY_PERMISSIONS = ["can_list_properties", "can_manage_for_landlords"];
+const OWNER_PERMISSIONS = [...PROPERTY_PERMISSIONS, "can_list_vehicles"];
 
 function NotFound() {
   return (
@@ -78,6 +86,19 @@ export default function App() {
             <Route path="account/profile" element={<ProfilePage />} />
             <Route element={<RequirePermission anyOf={["can_submit_identity"]} />}>
               <Route path="account/identity" element={<IdentityPage />} />
+            </Route>
+            <Route element={<RequirePermission anyOf={OWNER_PERMISSIONS} />}>
+              <Route path="account/listings" element={<MyListingsPage />} />
+            </Route>
+            <Route element={<RequirePermission anyOf={PROPERTY_PERMISSIONS} />}>
+              <Route path="account/properties/:id" element={<ManagePropertyPage />} />
+            </Route>
+            <Route element={<RequirePermission anyOf={["can_list_properties"]} />}>
+              <Route path="account/properties/new" element={<NewPropertyPage />} />
+            </Route>
+            <Route element={<RequirePermission anyOf={["can_list_vehicles"]} />}>
+              <Route path="account/vehicles/new" element={<NewVehiclePage />} />
+              <Route path="account/vehicles/:id" element={<ManageVehiclePage />} />
             </Route>
             <Route element={<RequirePermission anyOf={["can_review_listings"]} />}>
               <Route path="admin/listings" element={<ListingQueuePage />} />

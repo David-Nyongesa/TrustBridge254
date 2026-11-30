@@ -19,3 +19,35 @@ export const KYC_LABELS = {
   verified: "Identity verified",
   rejected: "Identity check rejected",
 };
+
+export const LISTING_STATUS = {
+  draft: { label: "Draft", tone: "muted" },
+  pending_review: { label: "Pending review", tone: "gold" },
+  active: { label: "Live", tone: "ok" },
+  paused: { label: "Paused", tone: "royal" },
+  rejected: { label: "Needs changes", tone: "danger" },
+  archived: { label: "Archived", tone: "muted" },
+};
+
+export const UNIT_TYPES = {
+  single_room: "Single room",
+  bedsitter: "Bedsitter",
+  studio: "Studio",
+  "1br": "1 bedroom",
+  "2br": "2 bedrooms",
+  "3br": "3 bedrooms",
+  "4br_plus": "4+ bedrooms",
+  maisonette: "Maisonette",
+  bungalow: "Bungalow",
+  office: "Office",
+  shop: "Shop",
+  warehouse: "Warehouse",
+  other: "Other",
+};
+
+export const UNIT_STATUS = {
+  vacant: { label: "Vacant", tone: "ok" },
+  reserved: { label: "Reserved", tone: "gold" },
+  occupied: { label: "Occupied", tone: "royal" },
+  unavailable: { label: "Unavailable", tone: "muted" },
+};

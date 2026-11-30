@@ -285,10 +285,10 @@ export function Alert({ tone = "info", children }) {
   );
 }
 
-export function Card({ className = "", children, ...props }) {
+export function Card({ className = "", flush = false, children, ...props }) {
   return (
     <section
-      className={`rounded-3xl border border-line bg-surface p-5 shadow-card md:p-7 ${className}`}
+      className={`rounded-3xl border border-line bg-surface shadow-card ${flush ? "" : "p-5 md:p-7"} ${className}`}
       {...props}
     >
       {children}
