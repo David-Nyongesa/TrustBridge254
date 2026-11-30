@@ -2,22 +2,26 @@ import importlib
 import pkgutil
 
 from flask import Flask
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import Config
 from app.errors import register_error_handlers
-from app.extensions import api, cors, db, jwt, migrate
+from app.extensions import api, cors, db, jwt, limiter, migrate
 from app.security import register_jwt_handlers
 
 
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
+    if app.config["BEHIND_PROXY"]:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     db.init_app(app)
     migrate.init_app(app, db)
     cors.init_app(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
     jwt.init_app(app)
     register_jwt_handlers(jwt)
+    limiter.init_app(app)
     api.init_app(app)
 
     from app import models, resources  # noqa: F401
