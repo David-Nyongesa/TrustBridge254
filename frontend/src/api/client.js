@@ -5,7 +5,7 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
     this.details = details;
-    this.body = body; 
+    this.body = body;
   }
 }
 
