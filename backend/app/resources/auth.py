@@ -3,22 +3,31 @@ from datetime import UTC, datetime
 from flask import current_app
 from flask_smorest import Blueprint, abort
 from sqlalchemy import or_, select
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
 from app.models import ROLE_CLASSES, User
 from app.schemas.auth import (
+    CodeSentSchema,
+    LoginSchema,
+    LoginVerifySchema,
     RegisteredSchema,
     RegisterSchema,
     ResendSchema,
+    SessionSchema,
     VerifyEmailSchema,
     VerifyPhoneSchema,
 )
 from app.schemas.users import MessageSchema
+from app.security import issue_tokens
 from app.services import accounts, codes
 
 blp = Blueprint("auth", __name__, url_prefix="/api/auth", description="Accounts and sign-in")
 
 RESEND_MESSAGE = "If that account exists and still needs verifying, we have sent a new message."
+WRONG_LOGIN = "Incorrect email or password."
+# Checked against unknown emails so both failure paths take the same time.
+DUMMY_HASH = generate_password_hash("not-a-real-password")
 
 
 def _user_by_email(email: str) -> User | None:
@@ -29,7 +38,7 @@ def _user_by_email(email: str) -> User | None:
 @blp.arguments(RegisterSchema)
 @blp.response(201, RegisteredSchema)
 def register(data):
-    # Create a Renter, Landlord, Vehicle owner or Agent account.
+    #Create a Renter, Landlord, Vehicle owner or Agent account.
     taken = db.session.scalar(
         select(User.id).where(or_(User.email == data["email"], User.phone == data["phone"]))
     )
@@ -60,7 +69,7 @@ def register(data):
 @blp.arguments(VerifyEmailSchema)
 @blp.response(200, MessageSchema)
 def verify_email(data):
-    # Confirm an email address with the link token.
+    #Confirm an email address with the link token.
     try:
         payload = codes.read_link_token("verify-email", data["token"], accounts.EMAIL_LINK_LIFETIME)
     except codes.CodeError as exc:
@@ -78,7 +87,7 @@ def verify_email(data):
 @blp.arguments(VerifyPhoneSchema)
 @blp.response(200, MessageSchema)
 def verify_phone(data):
-    # Confirm a phone number with the SMS code.
+    #Confirm a phone number with the SMS code.
     user = _user_by_email(data["email"])
     if user is None:
         abort(400, message="That code has expired. Ask for a new one.")
@@ -96,7 +105,7 @@ def verify_phone(data):
 @blp.arguments(ResendSchema)
 @blp.response(202, MessageSchema)
 def resend_verification(data):
-    # Send a new email link or SMS code. The reply never reveals whether the account exists.
+    #Send a new email link or SMS code. The reply never reveals whether the account exists.
     user = _user_by_email(data["email"])
     if user is None:
         return {"message": RESEND_MESSAGE}
@@ -109,3 +118,47 @@ def resend_verification(data):
         accounts.send_phone_code(user)
         db.session.commit()
     return {"message": RESEND_MESSAGE}
+
+
+@blp.route("/login", methods=["POST"])
+@blp.arguments(LoginSchema)
+@blp.response(202, CodeSentSchema)
+def login(data):
+    #Check the password and send a 6-digit sign-in code by SMS or email.
+    user = _user_by_email(data["email"])
+    if user is None:
+        check_password_hash(DUMMY_HASH, data["password"])
+        abort(401, message=WRONG_LOGIN)
+    if not user.check_password(data["password"]):
+        abort(401, message=WRONG_LOGIN)
+    if not user.is_active:
+        abort(403, message="This account is suspended. Contact support.")
+    if not user.contacts_verified:
+        abort(403, message="Confirm your email and phone number before signing in.")
+    wait = codes.seconds_until_resend(user)
+    if wait:
+        abort(429, message=f"Wait {wait} seconds before asking for a new code.")
+    destination = accounts.send_sign_in_code(user, data["channel"])
+    db.session.commit()
+    return {
+        "message": f"We sent a 6-digit code to {destination}.",
+        "channel": data["channel"],
+        "resend_in": int(codes.RESEND_AFTER.total_seconds()),
+    }
+
+
+@blp.route("/login/verify", methods=["POST"])
+@blp.arguments(LoginVerifySchema)
+@blp.response(200, SessionSchema)
+def login_verify(data):
+    #Exchange the sign-in code for an access token and a refresh token.
+    user = _user_by_email(data["email"])
+    if user is None or not user.is_active:
+        abort(400, message="That code has expired. Ask for a new one.")
+    try:
+        codes.verify_code(user, "sign_in", data["code"])
+    except codes.CodeError as exc:
+        db.session.commit()
+        abort(400, message=str(exc))
+    db.session.commit()
+    return {**issue_tokens(user), "user": user}

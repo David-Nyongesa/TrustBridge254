@@ -36,6 +36,12 @@ def outbox(app):
     return app.extensions.setdefault("outbox", [])
 
 
+def bearer(user):
+    from app.security import issue_tokens
+
+    return {"Authorization": f"Bearer {issue_tokens(user)['access_token']}"}
+
+
 def make_user(role_class, name, email, phone):
     now = datetime.now(UTC)
     user = role_class(

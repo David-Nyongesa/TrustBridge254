@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 
 from dotenv import load_dotenv
 
@@ -14,7 +15,7 @@ def database_url(name: str, default: str) -> str:
 
 
 class Config:
-    SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
+    SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-secret-key-change-me-in-production")
     SQLALCHEMY_DATABASE_URI = database_url(
         "DATABASE_URL",
         "postgresql+psycopg://trustbridge:trustbridge@localhost:5432/trustbridge_dev",
@@ -25,6 +26,10 @@ class Config:
     ]
     FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", SECRET_KEY)
+    JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=15)
+    JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=7)
+
     PRIVACY_POLICY_VERSION = "2026-11"
     MESSAGING_BACKEND = os.getenv("MESSAGING_BACKEND", "console")
 
@@ -34,6 +39,14 @@ class Config:
     OPENAPI_URL_PREFIX = "/api"
     OPENAPI_SWAGGER_UI_PATH = "/docs"
     OPENAPI_SWAGGER_UI_URL = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
+    API_SPEC_OPTIONS = {
+        "components": {
+            "securitySchemes": {
+                "bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"}
+            }
+        },
+        "security": [{"bearerAuth": []}],
+    }
 
 
 class TestConfig(Config):
