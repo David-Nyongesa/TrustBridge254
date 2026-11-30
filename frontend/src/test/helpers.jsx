@@ -35,19 +35,39 @@ function reply(status, body) {
 export function mockApi(routes) {
   const calls = [];
   calls.api = () => calls.filter((call) => !call.path.startsWith("/api/me/notifications"));
-  vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options = {}) => {
+
+  function answer(url, method, rawBody, headers) {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
-    const method = options.method || "GET";
-    const body =
-      typeof options.body === "string" ? JSON.parse(options.body) : (options.body ?? null);
-    const request = { method, path, body, headers: options.headers || {} };
+    const body = typeof rawBody === "string" ? JSON.parse(rawBody) : (rawBody ?? null);
+    const request = { method, path, body, headers };
     calls.push(request);
     let route = routes[`${method} ${path}`] ?? routes[`${method} ${path.split("?")[0]}`];
     if (Array.isArray(route)) route = route.length > 1 ? route.shift() : route[0];
     if (typeof route === "function") route = route(request);
     if (!route) return reply(404, { error: { message: `No mock for ${method} ${path}` } });
     return reply(route.status ?? 200, route.body ?? {});
-  });
+  }
+
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options = {}) =>
+    answer(url, options.method || "GET", options.body, options.headers || {}),
+  );
+
+  class FakeUpload {
+    open(method, url) {
+      Object.assign(this, { method, url, headers: {}, upload: {} });
+    }
+    setRequestHeader(name, value) {
+      this.headers[name] = value;
+    }
+    async send(body) {
+      const response = answer(this.url, this.method, body, this.headers);
+      this.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 2 });
+      this.status = response.status;
+      this.responseText = JSON.stringify(await response.json());
+      this.onload();
+    }
+  }
+  vi.stubGlobal("XMLHttpRequest", FakeUpload);
   return calls;
 }
 

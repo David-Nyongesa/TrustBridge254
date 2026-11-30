@@ -34,6 +34,27 @@ async function send(path, { method, body, token }) {
   }
 }
 
+// fetch cannot report upload progress, so uploads that show a progress bar use XMLHttpRequest.
+function sendWithProgress(path, { method, body, token, onProgress }) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open(method, `${API_URL}${path}`);
+    if (token) request.setRequestHeader("Authorization", `Bearer ${token}`);
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    request.onload = () =>
+      resolve({
+        ok: request.status >= 200 && request.status < 300,
+        status: request.status,
+        json: async () => JSON.parse(request.responseText),
+      });
+    request.onerror = () =>
+      reject(new ApiError(0, "Cannot reach the server. Is the backend running?"));
+    request.send(body);
+  });
+}
+
 async function refreshTokens() {
   const { refreshToken } = readSession();
   const response = await send("/api/auth/refresh", { method: "POST", token: refreshToken });
@@ -42,9 +63,10 @@ async function refreshTokens() {
   return true;
 }
 
-export async function api(path, { method = "GET", body } = {}) {
+export async function api(path, { method = "GET", body, onProgress } = {}) {
+  const transport = onProgress ? sendWithProgress : send;
   const { accessToken, refreshToken } = readSession();
-  let response = await send(path, { method, body, token: accessToken });
+  let response = await transport(path, { method, body, token: accessToken, onProgress });
 
   if (response.status === 401 && refreshToken) {
     // Several requests can expire together; they all wait for one refresh.
@@ -52,7 +74,12 @@ export async function api(path, { method = "GET", body } = {}) {
       refreshing = null;
     });
     if (await refreshing) {
-      response = await send(path, { method, body, token: readSession().accessToken });
+      response = await transport(path, {
+        method,
+        body,
+        token: readSession().accessToken,
+        onProgress,
+      });
     } else {
       clearSession();
       sessionEnded();

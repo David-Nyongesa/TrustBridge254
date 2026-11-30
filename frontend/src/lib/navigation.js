@@ -38,6 +38,19 @@ const ACCOUNT_LINKS = [
   },
   { to: "/admin/users", label: "Users", icon: Users, permission: "can_manage_users" },
   {
+    to: "/account/listings",
+    label: "My properties",
+    icon: Building2,
+    permission: "can_list_properties",
+  },
+  {
+    to: "/account/listings",
+    label: "Managed properties",
+    icon: Building2,
+    permission: "can_manage_for_landlords",
+  },
+  { to: "/account/listings", label: "My vehicles", icon: Car, permission: "can_list_vehicles" },
+  {
     to: "/account/identity",
     label: "Verify identity",
     icon: BadgeCheck,

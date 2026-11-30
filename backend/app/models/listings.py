@@ -41,6 +41,8 @@ class Listing(TimestampMixin, db.Model):
     )
     town = db.Column(db.String(80), nullable=False)
     neighbourhood = db.Column(db.String(80))
+    latitude = db.Column(db.Numeric(9, 6))
+    longitude = db.Column(db.Numeric(9, 6))
     property_use = db.Column(db.String(12))  # residential / commercial (properties only)
     status = db.Column(db.String(16), nullable=False, server_default="draft")
     review_note = db.Column(db.Text)  # reason shown to the owner when rejected
