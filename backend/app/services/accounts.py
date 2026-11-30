@@ -27,3 +27,13 @@ def send_phone_code(user) -> None:
 
 def mask_phone(phone: str) -> str:
     return f"0{phone[3:6]} *** {phone[-3:]}"
+
+
+def send_sign_in_code(user, channel: str) -> str:
+    code = codes.issue_code(user, "sign_in")
+    text = f"Your TrustBridge254 sign-in code is {code}. It expires in 5 minutes."
+    if channel == "email":
+        messaging.send_email(user.email, "Your TrustBridge254 sign-in code", text)
+        return user.email
+    messaging.send_sms(user.phone, text)
+    return mask_phone(user.phone)

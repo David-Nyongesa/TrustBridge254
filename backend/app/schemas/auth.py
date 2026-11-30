@@ -41,3 +41,26 @@ class VerifyPhoneSchema(Schema):
 class ResendSchema(Schema):
     email = LowerEmail(required=True)
     channel = fields.Str(required=True, validate=validate.OneOf(("email", "sms")))
+
+
+class LoginSchema(Schema):
+    email = LowerEmail(required=True)
+    password = fields.Str(required=True, load_only=True)
+    channel = fields.Str(load_default="sms", validate=validate.OneOf(("sms", "email")))
+
+
+class CodeSentSchema(Schema):
+    message = fields.Str()
+    channel = fields.Str()
+    resend_in = fields.Int()
+
+
+class LoginVerifySchema(Schema):
+    email = LowerEmail(required=True)
+    code = code_field()
+
+
+class SessionSchema(Schema):
+    access_token = fields.Str()
+    refresh_token = fields.Str()
+    user = fields.Nested(UserSchema)

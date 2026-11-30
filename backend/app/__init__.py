@@ -5,7 +5,8 @@ from flask import Flask
 
 from app.config import Config
 from app.errors import register_error_handlers
-from app.extensions import api, cors, db, migrate
+from app.extensions import api, cors, db, jwt, migrate
+from app.security import register_jwt_handlers
 
 
 def create_app(config_class=Config):
@@ -15,6 +16,8 @@ def create_app(config_class=Config):
     db.init_app(app)
     migrate.init_app(app, db)
     cors.init_app(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
+    jwt.init_app(app)
+    register_jwt_handlers(jwt)
     api.init_app(app)
 
     from app import models, resources  # noqa: F401
