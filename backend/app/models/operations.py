@@ -27,7 +27,7 @@ class Ticket(TimestampMixin, db.Model):
     )
 
     id = db.Column(db.Integer, primary_key=True)
-    number = db.Column(db.String(12), nullable=False, unique=True) 
+    number = db.Column(db.String(12), nullable=False, unique=True)
     kind = db.Column(db.String(12), nullable=False)
     category = db.Column(db.String(20), nullable=False)
     listing_id = db.Column(db.Integer, db.ForeignKey("listings.id", ondelete="RESTRICT"))
@@ -53,7 +53,6 @@ class Ticket(TimestampMixin, db.Model):
 
 
 class TicketUpdate(db.Model):
-
     __tablename__ = "ticket_updates"
     __table_args__ = (in_list("kind", ("comment", "status_change"), "kind_valid"),)
 
@@ -81,16 +80,15 @@ class Notification(db.Model):
     user_id = db.Column(
         db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    kind = db.Column(db.String(40), nullable=False)  
+    kind = db.Column(db.String(40), nullable=False)
     title = db.Column(db.String(140), nullable=False)
     body = db.Column(db.Text, nullable=False)
-    link = db.Column(db.String(200))  
+    link = db.Column(db.String(200))
     is_read = db.Column(db.Boolean, nullable=False, server_default=db.false())
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
 
 
 class AuditLog(db.Model):
-
     __tablename__ = "audit_logs"
     __table_args__ = (db.Index("ix_audit_logs_entity", "entity", "entity_id"),)
 

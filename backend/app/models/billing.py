@@ -82,7 +82,6 @@ class InvoiceLine(db.Model):
 
 
 class Payment(db.Model):
-
     __tablename__ = "payments"
     __table_args__ = (
         in_list("method", PAYMENT_METHODS, "method_valid"),
@@ -101,10 +100,10 @@ class Payment(db.Model):
     method = db.Column(db.String(14), nullable=False)
     amount = db.Column(Money, nullable=False)
     status = db.Column(db.String(10), nullable=False, server_default="pending", index=True)
-    mpesa_receipt = db.Column(db.String(20), unique=True)  
-    checkout_request_id = db.Column(db.String(60), unique=True)  
+    mpesa_receipt = db.Column(db.String(20), unique=True)
+    checkout_request_id = db.Column(db.String(60), unique=True)
     phone = db.Column(db.String(12))
-    account_ref = db.Column(db.String(20), index=True) 
+    account_ref = db.Column(db.String(20), index=True)
     reference = db.Column(db.String(60))
     recorded_by = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="RESTRICT"))
     completed_at = db.Column(db.DateTime(timezone=True))
@@ -114,7 +113,6 @@ class Payment(db.Model):
 
 
 class PaymentAllocation(db.Model):
-
     __tablename__ = "payment_allocations"
     __table_args__ = (
         db.UniqueConstraint("payment_id", "invoice_id", name="uq_payment_allocations_pair"),
@@ -136,7 +134,6 @@ class PaymentAllocation(db.Model):
 
 
 class MpesaCallback(db.Model):
-
     __tablename__ = "mpesa_callbacks"
     __table_args__ = (
         in_list("kind", CALLBACK_KINDS, "kind_valid"),
@@ -167,7 +164,6 @@ class MpesaCallback(db.Model):
 
 
 class LedgerEntry(db.Model):
-
     __tablename__ = "ledger_entries"
     __table_args__ = (
         in_list("account", LEDGER_ACCOUNTS, "account_valid"),
@@ -215,7 +211,6 @@ class Payout(db.Model):
 
 
 class Rate(db.Model):
-
     __tablename__ = "rates"
     __table_args__ = (
         in_list("code", RATE_CODES, "code_valid"),
