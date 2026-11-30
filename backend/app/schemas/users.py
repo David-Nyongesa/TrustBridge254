@@ -1,4 +1,6 @@
-from marshmallow import Schema, fields
+from marshmallow import Schema, fields, validate
+
+from app.schemas.fields import KenyanPhone, Password
 
 PERMISSION_FLAGS = (
     "can_manage_users",
@@ -30,3 +32,15 @@ class UserSchema(Schema):
 
 class MessageSchema(Schema):
     message = fields.Str()
+
+
+class ProfileUpdateSchema(Schema):
+    full_name = fields.Str(validate=validate.Length(min=2, max=120))
+    phone = KenyanPhone()
+    payout_phone = KenyanPhone(allow_none=True)
+    marketing_opt_in = fields.Bool()
+
+
+class PasswordChangeSchema(Schema):
+    current_password = fields.Str(required=True, load_only=True)
+    new_password = Password(required=True, load_only=True)

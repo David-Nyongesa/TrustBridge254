@@ -1,11 +1,12 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
-  TrustBridge254 brand: royal blue, gold and white (see the Brand sheet on the UI design canvas).
-  Use as bg-royal, text-gold-deep, border-line, etc.
-  - Royal carries trust: headers, sidebar, headings, secondary buttons.
-  - Gold marks the one main action on a screen. Text on gold is royal.
-  - Gold is never text on white (2.2:1 contrast); use gold-deep (5.1:1) instead.
+  Brand colours (royal, gold, night, sky) never change.
+  Semantic colours (canvas, surface, ink, heading…) switch with the theme, so components use
+  them instead of white or royal for text and surfaces.
+  Gold is never text on a light surface: use `accent`.
 */
 @theme {
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
@@ -16,18 +17,97 @@
   --color-gold: #d4a72c;
   --color-gold-deep: #8a6a12;
   --color-gold-tint: #fbf4df;
+  --color-sky: #c9d3f0;
+
+  --color-canvas: #f7f8fc;
   --color-mist: #f7f8fc;
+  --color-surface: #ffffff;
+  --color-subtle: #eef1f8;
   --color-ink: #0e1630;
+  --color-heading: #0b1e5b;
   --color-muted: #5a6380;
   --color-line: #e3e7f2;
-  --color-sky: #c9d3f0;
+  --color-link: #1a3a9c;
+  --color-accent: #8a6a12;
+  --color-primary: #0b1e5b;
+  --color-primary-hover: #1a3a9c;
   --color-ok: #e6f4ea;
   --color-ok-ink: #1e6b3a;
   --color-danger: #b42318;
+  --color-danger-tint: #fdecea;
+
+  --shadow-card: 0 1px 2px rgb(11 30 91 / 0.04), 0 12px 32px -16px rgb(11 30 91 / 0.22);
+  --shadow-lift: 0 2px 4px rgb(11 30 91 / 0.06), 0 24px 48px -20px rgb(11 30 91 / 0.35);
+
+  --animate-fade-up: fade-up 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-scale-in: scale-in 0.18s ease-out both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+.dark {
+  color-scheme: dark;
+  --color-canvas: #071341;
+  --color-mist: #0c1a4f;
+  --color-surface: #0e1e55;
+  --color-subtle: #13286b;
+  --color-ink: #e8edfb;
+  --color-heading: #ffffff;
+  --color-muted: #a9b6dc;
+  --color-line: #22336e;
+  --color-link: #e6c464;
+  --color-accent: #e6c464;
+  --color-primary: #2c4db3;
+  --color-primary-hover: #3a5cc6;
+  --color-gold-tint: #2a2a3f;
+  --color-ok: #133a2a;
+  --color-ok-ink: #8fe0ae;
+  --color-danger: #ff8a7a;
+  --color-danger-tint: #3a1a2a;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 24px 48px -20px rgb(0 0 0 / 0.7);
 }
 
 body {
-  background: var(--color-mist);
+  background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-subtle) 25%,
+    var(--color-line) 37%,
+    var(--color-subtle) 63%
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
