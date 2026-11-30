@@ -1,11 +1,15 @@
 import {
   Activity,
+  BadgeCheck,
   Building2,
   Car,
+  ClipboardCheck,
   Heart,
   LayoutDashboard,
+  ScanFace,
   ShieldCheck,
   UserRound,
+  Users,
 } from "lucide-react";
 
 export const PUBLIC_LINKS = [
@@ -20,6 +24,25 @@ export const INFO_LINKS = [
 
 const ACCOUNT_LINKS = [
   { to: "/account", label: "Overview", icon: LayoutDashboard, end: true },
+  {
+    to: "/admin/listings",
+    label: "Review listings",
+    icon: ClipboardCheck,
+    permission: "can_review_listings",
+  },
+  {
+    to: "/admin/identity",
+    label: "Identity checks",
+    icon: ScanFace,
+    permission: "can_manage_users",
+  },
+  { to: "/admin/users", label: "Users", icon: Users, permission: "can_manage_users" },
+  {
+    to: "/account/identity",
+    label: "Verify identity",
+    icon: BadgeCheck,
+    permission: "can_submit_identity",
+  },
   { to: "/account/profile", label: "Profile", icon: UserRound },
 ];
 

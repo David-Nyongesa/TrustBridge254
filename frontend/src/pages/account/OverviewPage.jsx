@@ -1,12 +1,21 @@
-import { ArrowRight, CircleCheck, CircleDashed, Search, UserRound } from "lucide-react";
+import {
+  ArrowRight,
+  CircleCheck,
+  CircleDashed,
+  ClipboardCheck,
+  ScanFace,
+  Search,
+  UserRound,
+} from "lucide-react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 
 import ProgressRing from "../../components/ProgressRing";
-import { BridgeArcs, Card } from "../../components/ui";
+import { BridgeArcs, Card, Skeleton } from "../../components/ui";
+import useResource from "../../hooks/useResource";
 import { selectUser } from "../../store/authSlice";
 import { formatPhone } from "../../utils/format";
-import { ROLE_LABELS } from "../../utils/labels";
+import { KYC_LABELS, ROLE_LABELS } from "../../utils/labels";
 
 function greeting(date = new Date()) {
   const hour = Number(
@@ -27,14 +36,64 @@ export function accountChecks(user) {
       to: "/account/profile",
       action: "Confirm",
     },
-    {
-      title: "M-Pesa payout number",
-      done: Boolean(user.payout_phone),
-      detail: user.payout_phone ? formatPhone(user.payout_phone) : "Where your payouts go",
-      to: "/account/profile",
-      action: "Add",
-    },
+    ...(user.permissions.includes("can_manage_users")
+      ? []
+      : [
+          {
+            title: "M-Pesa payout number",
+            done: Boolean(user.payout_phone),
+            detail: user.payout_phone ? formatPhone(user.payout_phone) : "Where your payouts go",
+            to: "/account/profile",
+            action: "Add",
+          },
+        ]),
+    ...(user.permissions.includes("can_submit_identity")
+      ? [
+          {
+            title: "Identity",
+            done: user.kyc_status === "verified",
+            detail: KYC_LABELS[user.kyc_status],
+            to: "/account/identity",
+            action: user.kyc_status === "pending" ? "View" : "Verify",
+          },
+        ]
+      : []),
   ];
+}
+
+function AdminSummary() {
+  const listings = useResource("/api/admin/listings");
+  const identities = useResource("/api/admin/identity-checks");
+  const tiles = [
+    ["Listings to review", listings.data?.length, "/admin/listings", ClipboardCheck],
+    ["Identity checks", identities.data?.length, "/admin/identity", ScanFace],
+  ];
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {tiles.map(([label, count, to, Icon]) => (
+        <Link
+          key={label}
+          to={to}
+          className="group flex items-center gap-4 rounded-3xl border border-line bg-surface p-5 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift"
+        >
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gold-tint text-accent">
+            <Icon size={24} aria-hidden="true" />
+          </span>
+          <span className="flex-1">
+            <span className="block text-3xl font-extrabold text-heading">
+              {count ?? <Skeleton className="h-8 w-10" />}
+            </span>
+            <span className="text-sm font-semibold text-muted">{label}</span>
+          </span>
+          <ArrowRight
+            size={18}
+            aria-hidden="true"
+            className="text-muted transition group-hover:translate-x-1"
+          />
+        </Link>
+      ))}
+    </div>
+  );
 }
 
 const QUICK_LINKS = [
@@ -69,6 +128,8 @@ export default function OverviewPage() {
           <ProgressRing value={percent} label="Account set-up" />
         </div>
       </section>
+
+      {user.permissions.includes("can_review_listings") && <AdminSummary />}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card>

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDateTime, formatKES, formatPhone, normalisePhone } from "../utils/format";
+import {
+  formatDateTime,
+  formatKES,
+  formatPhone,
+  formatRelative,
+  normalisePhone,
+} from "../utils/format";
 
 describe("format helpers", () => {
   it("shows money in KES with two decimals", () => {
@@ -28,5 +34,20 @@ describe("format helpers", () => {
 
   it("shows stored numbers the way people write them", () => {
     expect(formatPhone("254712345678")).toBe("0712 345 678");
+  });
+});
+
+describe("formatRelative", () => {
+  const now = new Date("2026-12-02T09:00:00Z");
+
+  it("describes recent times in words", () => {
+    expect(formatRelative("2026-12-02T08:59:30Z", now)).toBe("just now");
+    expect(formatRelative("2026-12-02T08:45:00Z", now)).toBe("15 minutes ago");
+    expect(formatRelative("2026-12-02T06:00:00Z", now)).toBe("3 hours ago");
+    expect(formatRelative("2026-12-01T09:00:00Z", now)).toBe("yesterday");
+  });
+
+  it("falls back to the date after a week", () => {
+    expect(formatRelative("2026-11-20T09:00:00Z", now)).toBe("20 Nov 2026");
   });
 });

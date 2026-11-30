@@ -6,6 +6,7 @@ import { INFO_LINKS, PUBLIC_LINKS } from "../lib/navigation";
 import { selectAuthStatus } from "../store/authSlice";
 import { openCommandPalette } from "./CommandPalette";
 import Logo from "./Logo";
+import NotificationBell from "./NotificationBell";
 import SearchButton from "./SearchButton";
 import ThemeToggle from "./ThemeToggle";
 import { IconButton } from "./ui";
@@ -61,7 +62,10 @@ export default function PublicLayout() {
             />
             <ThemeToggle className="text-sky hover:bg-white/10 hover:text-white" />
             {signedIn ? (
-              <UserMenu />
+              <>
+                <NotificationBell tone="dark" />
+                <UserMenu />
+              </>
             ) : (
               <>
                 <Link

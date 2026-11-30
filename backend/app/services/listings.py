@@ -44,6 +44,29 @@ def submission_problems(listing: Listing) -> list[str]:
     return problems
 
 
+def review_checks(listing: Listing) -> list[dict]:
+    """What an administrator confirms before publishing a listing."""
+    photos = len(listing.photos)
+    checks = [
+        {"label": "Owner's identity is verified", "passed": listing.owner.kyc_status == "verified"},
+        {"label": f"{photos} photo{'s' if photos != 1 else ''} uploaded", "passed": photos > 0},
+    ]
+    if listing.category == "property":
+        units = len(listing.units)
+        checks.append(
+            {"label": f"{units} unit{'s' if units != 1 else ''} with rent set", "passed": units > 0}
+        )
+    elif listing.vehicle is not None:
+        expires = listing.vehicle.insurance_expires_on
+        checks.append(
+            {
+                "label": f"Insurance valid until {expires:%d %b %Y}",
+                "passed": expires > date.today(),
+            }
+        )
+    return checks
+
+
 def has_open_agreement(listing: Listing) -> bool:
     return db.session.scalar(
         select(
