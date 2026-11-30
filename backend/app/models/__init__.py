@@ -1,5 +1,3 @@
-# All 23 tables of TrustBridge254 MVP schema.
-
 from app.models.billing import (
     Invoice,
     InvoiceLine,

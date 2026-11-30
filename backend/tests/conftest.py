@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 from sqlalchemy import text
@@ -31,8 +31,16 @@ def client(app):
     return app.test_client()
 
 
+@pytest.fixture()
+def outbox(app):
+    return app.extensions.setdefault("outbox", [])
+
+
 def make_user(role_class, name, email, phone):
-    user = role_class(full_name=name, email=email, phone=phone)
+    now = datetime.now(UTC)
+    user = role_class(
+        full_name=name, email=email, phone=phone, email_verified_at=now, phone_verified_at=now
+    )
     user.set_password("Secret123!")
     _db.session.add(user)
     _db.session.commit()
