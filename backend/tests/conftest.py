@@ -1,5 +1,6 @@
 from datetime import UTC, date, datetime
 
+import cloudinary.uploader
 import pytest
 from sqlalchemy import text
 from werkzeug.security import generate_password_hash
@@ -44,6 +45,27 @@ def app(_schema):
 @pytest.fixture()
 def client(app):
     return app.test_client()
+
+
+@pytest.fixture()
+def cloudinary_calls(monkeypatch):
+    calls = {"upload": [], "destroy": []}
+
+    def fake_upload(data, **options):
+        calls["upload"].append(options)
+        number = len(calls["upload"])
+        public_id = f"{options['folder']}/file{number}"
+        return {
+            "secure_url": f"https://res.cloudinary.com/test-cloud/{public_id}",
+            "public_id": public_id,
+        }
+
+    def fake_destroy(public_id, **options):
+        calls["destroy"].append(public_id)
+
+    monkeypatch.setattr(cloudinary.uploader, "upload", fake_upload)
+    monkeypatch.setattr(cloudinary.uploader, "destroy", fake_destroy)
+    return calls
 
 
 @pytest.fixture()
