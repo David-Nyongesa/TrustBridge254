@@ -17,7 +17,6 @@ HANDOVER_STAGES = ("move_in", "move_out", "pickup", "return")
 
 
 class RentalRequest(TimestampMixin, db.Model):
-
     __tablename__ = "rental_requests"
     __table_args__ = (
         in_list("kind", KINDS, "kind_valid"),
@@ -49,7 +48,7 @@ class RentalRequest(TimestampMixin, db.Model):
     end_at = db.Column(db.DateTime(timezone=True))
     occupants = db.Column(db.SmallInteger)
     with_driver = db.Column(db.Boolean, nullable=False, server_default=db.false())
-    licence_url = db.Column(db.String(500)) 
+    licence_url = db.Column(db.String(500))
     message = db.Column(db.Text)
     quoted_total = db.Column(Money)
     status = db.Column(db.String(10), nullable=False, server_default="pending", index=True)
@@ -64,7 +63,6 @@ class RentalRequest(TimestampMixin, db.Model):
 
 
 class Agreement(TimestampMixin, db.Model):
-
     __tablename__ = "agreements"
     __table_args__ = (
         in_list("kind", KINDS, "kind_valid"),
@@ -89,7 +87,7 @@ class Agreement(TimestampMixin, db.Model):
     )
 
     id = db.Column(db.Integer, primary_key=True)
-    number = db.Column(db.String(20), nullable=False, unique=True)  
+    number = db.Column(db.String(20), nullable=False, unique=True)
     kind = db.Column(db.String(12), nullable=False)
     request_id = db.Column(db.Integer, db.ForeignKey("rental_requests.id"), unique=True)
     listing_id = db.Column(
@@ -105,13 +103,13 @@ class Agreement(TimestampMixin, db.Model):
     start_at = db.Column(db.DateTime(timezone=True), nullable=False)
     end_at = db.Column(db.DateTime(timezone=True))
     billing_cycle = db.Column(db.String(8), nullable=False)
-    rate = db.Column(Money, nullable=False) 
+    rate = db.Column(Money, nullable=False)
     deposit = db.Column(Money, nullable=False, server_default="0")
-    due_day = db.Column(db.SmallInteger)  
+    due_day = db.Column(db.SmallInteger)
     grace_days = db.Column(db.SmallInteger, nullable=False, server_default="5")
     late_fee = db.Column(Money, nullable=False, server_default="0")
     notice_days = db.Column(db.SmallInteger, nullable=False, server_default="30")
-    cancellation_policy = db.Column(db.Text)  
+    cancellation_policy = db.Column(db.Text)
     status = db.Column(
         db.String(18), nullable=False, server_default="awaiting_signature", index=True
     )
@@ -130,7 +128,6 @@ class Agreement(TimestampMixin, db.Model):
 
 
 class AvailabilityBlock(db.Model):
-
     __tablename__ = "availability_blocks"
     __table_args__ = (
         in_list("kind", BLOCK_KINDS, "kind_valid"),
@@ -139,7 +136,6 @@ class AvailabilityBlock(db.Model):
             "(kind IN ('tenancy', 'booking')) = (agreement_id IS NOT NULL)",
             name="agreement_iff_rental",
         ),
-
         ExcludeConstraint(
             ("listing_id", "="),
             ("period", "&&"),
@@ -147,7 +143,6 @@ class AvailabilityBlock(db.Model):
             where=text("is_active AND unit_id IS NULL"),
             name="no_double_booking_vehicle",
         ),
-
         ExcludeConstraint(
             ("unit_id", "="),
             ("period", "&&"),
@@ -173,7 +168,6 @@ class AvailabilityBlock(db.Model):
 
 
 class Handover(db.Model):
-
     __tablename__ = "handovers"
     __table_args__ = (
         in_list("stage", HANDOVER_STAGES, "stage_valid"),

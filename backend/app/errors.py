@@ -11,7 +11,7 @@ def register_error_handlers(app):
         data = getattr(exc, "data", None) or {}  # flask-smorest puts its details here
         if data.get("message"):
             body["message"] = data["message"]
-        if data.get("messages"): 
+        if data.get("messages"):
             body["message"] = "Some fields are invalid."
             messages = data["messages"]
             body["details"] = messages.get("json") or messages.get("query") or messages

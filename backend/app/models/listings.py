@@ -13,7 +13,6 @@ UNIT_STATUSES = ("vacant", "reserved", "occupied", "unavailable")
 
 
 class County(db.Model):
-
     __tablename__ = "counties"
 
     id = db.Column(db.SmallInteger, primary_key=True, autoincrement=False)
@@ -21,7 +20,6 @@ class County(db.Model):
 
 
 class Listing(TimestampMixin, db.Model):
-
     __tablename__ = "listings"
     __table_args__ = (
         in_list("category", CATEGORIES, "category_valid"),
@@ -63,7 +61,6 @@ class Listing(TimestampMixin, db.Model):
 
 
 class Unit(TimestampMixin, db.Model):
-
     __tablename__ = "units"
     __table_args__ = (
         db.UniqueConstraint("listing_id", "code", name="uq_units_listing_code"),
@@ -78,7 +75,7 @@ class Unit(TimestampMixin, db.Model):
     listing_id = db.Column(
         db.Integer, db.ForeignKey("listings.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    code = db.Column(db.String(20), nullable=False)  
+    code = db.Column(db.String(20), nullable=False)
     unit_type = db.Column(db.String(12), nullable=False)
     bedrooms = db.Column(db.SmallInteger)
     bathrooms = db.Column(db.SmallInteger)
@@ -97,7 +94,6 @@ class Unit(TimestampMixin, db.Model):
 
 
 class Vehicle(db.Model):
-
     __tablename__ = "vehicles"
     __table_args__ = (
         db.CheckConstraint("registration_no = upper(registration_no)", name="registration_upper"),
@@ -115,7 +111,7 @@ class Vehicle(db.Model):
     listing_id = db.Column(
         db.Integer, db.ForeignKey("listings.id", ondelete="CASCADE"), primary_key=True
     )
-    registration_no = db.Column(db.String(12), nullable=False, unique=True)  
+    registration_no = db.Column(db.String(12), nullable=False, unique=True)
     make = db.Column(db.String(40), nullable=False)
     model = db.Column(db.String(60), nullable=False)
     year = db.Column(db.SmallInteger, nullable=False)

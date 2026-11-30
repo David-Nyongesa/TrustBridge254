@@ -117,7 +117,7 @@ def test_one_pending_request_per_renter_per_vehicle(app, car_listing, renter):
 
     db.session.add(request())
     db.session.commit()
-    assert_rejected(request()) 
+    assert_rejected(request())
 
 
 def test_overlapping_vehicle_holds_are_rejected(app, car_listing):

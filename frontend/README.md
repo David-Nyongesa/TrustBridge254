@@ -2,7 +2,7 @@
 
 ## You need
 
-- Node.js 20 
+- Node.js 20
 - The backend running (see `../backend/README.md`)
 
 ## Set up and run
@@ -10,7 +10,7 @@
 ```bash
 cd frontend
 npm install
-cp .env.example .env.local     
+cp .env.example .env.local
 npm run dev
 ```
 

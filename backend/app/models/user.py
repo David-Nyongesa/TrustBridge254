@@ -31,7 +31,7 @@ class User(TimestampMixin, db.Model):
     privacy_accepted_at = db.Column(db.DateTime(timezone=True))
     marketing_opt_in = db.Column(db.Boolean, nullable=False, server_default=db.false())
 
-    payout_phone = db.Column(db.String(12)) 
+    payout_phone = db.Column(db.String(12))
 
     earb_number = db.Column(db.String(40))
     earb_certificate_expires_on = db.Column(db.Date)
@@ -72,7 +72,7 @@ class Admin(User):
 class Landlord(User):
     __mapper_args__ = {"polymorphic_identity": "landlord"}
     can_list_properties = True
-    can_rent = True 
+    can_rent = True
 
 
 class VehicleOwner(User):
@@ -82,13 +82,11 @@ class VehicleOwner(User):
 
 
 class Agent(User):
-
     __mapper_args__ = {"polymorphic_identity": "agent"}
     can_manage_for_landlords = True
 
 
 class Renter(User):
-
     __mapper_args__ = {"polymorphic_identity": "renter"}
     can_rent = True
 
@@ -103,7 +101,6 @@ ROLE_CLASSES = {
 
 
 class IdentityCheck(db.Model):
-
     __tablename__ = "identity_checks"
     __table_args__ = (in_list("status", ("pending", "verified", "rejected"), "status_valid"),)
 
