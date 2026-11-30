@@ -34,6 +34,9 @@ class Config:
     RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True
 
+    CLOUDINARY_URL = os.getenv("CLOUDINARY_URL", "")
+    MAX_CONTENT_LENGTH = 16 * 1024 * 1024
+
     PRIVACY_POLICY_VERSION = "2026-11"
     MESSAGING_BACKEND = os.getenv("MESSAGING_BACKEND", "console")
 
@@ -60,3 +63,4 @@ class TestConfig(Config):
         "postgresql+psycopg://trustbridge:trustbridge@localhost:5432/trustbridge_test",
     )
     MESSAGING_BACKEND = "memory"
+    CLOUDINARY_URL = "cloudinary://key:secret@test-cloud"
