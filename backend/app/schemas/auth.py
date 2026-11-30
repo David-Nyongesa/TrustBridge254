@@ -64,3 +64,17 @@ class SessionSchema(Schema):
     access_token = fields.Str()
     refresh_token = fields.Str()
     user = fields.Nested(UserSchema)
+
+
+class LogoutSchema(Schema):
+    refresh_token = fields.Str(load_default=None)
+
+
+class ForgotPasswordSchema(Schema):
+    email = LowerEmail(required=True)
+    channel = fields.Str(load_default="email", validate=validate.OneOf(("email", "sms")))
+
+
+class ResetPasswordSchema(Schema):
+    token = fields.Str(required=True)
+    password = Password(required=True, load_only=True)

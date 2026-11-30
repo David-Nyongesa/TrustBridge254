@@ -1,8 +1,11 @@
+from datetime import UTC, datetime
+
 from flask import jsonify
 from flask_jwt_extended import create_access_token, create_refresh_token
+from sqlalchemy import delete, select
 
 from app.extensions import db
-from app.models import User
+from app.models import RevokedToken, User
 
 
 def _error(status: int, message: str):
@@ -15,8 +18,21 @@ def register_jwt_handlers(jwt) -> None:
         user = db.session.get(User, int(payload["sub"]))
         return user if user is not None and user.is_active else None
 
+    @jwt.token_in_blocklist_loader
+    def is_revoked(_header, payload) -> bool:
+        if db.session.scalar(select(RevokedToken.id).where(RevokedToken.jti == payload["jti"])):
+            return True
+        version = db.session.scalar(
+            select(User.session_version).where(User.id == int(payload["sub"]))
+        )
+        return payload.get("sv") != version
+
     @jwt.user_lookup_error_loader
     def user_not_found(_header, _payload):
+        return _error(401, "Your session has ended. Sign in again.")
+
+    @jwt.revoked_token_loader
+    def revoked_token(_header, _payload):
         return _error(401, "Your session has ended. Sign in again.")
 
     @jwt.unauthorized_loader
@@ -33,9 +49,26 @@ def register_jwt_handlers(jwt) -> None:
 
 
 def issue_tokens(user: User) -> dict:
-    claims = {"role": user.role}
+    claims = {"role": user.role, "sv": user.session_version}
     identity = str(user.id)
     return {
         "access_token": create_access_token(identity=identity, additional_claims=claims),
         "refresh_token": create_refresh_token(identity=identity, additional_claims=claims),
     }
+
+
+def revoke(payload: dict) -> None:
+    now = datetime.now(UTC)
+    db.session.execute(delete(RevokedToken).where(RevokedToken.expires_at < now))
+    db.session.add(
+        RevokedToken(
+            jti=payload["jti"],
+            user_id=int(payload["sub"]),
+            expires_at=datetime.fromtimestamp(payload["exp"], UTC),
+        )
+    )
+
+
+def end_all_sessions(user: User) -> None:
+    """Invalidate every token issued to the user so far."""
+    user.session_version += 1

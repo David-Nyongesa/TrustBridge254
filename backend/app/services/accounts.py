@@ -5,6 +5,7 @@ from flask import current_app
 from app.services import codes, messaging
 
 EMAIL_LINK_LIFETIME = timedelta(hours=24)
+RESET_LINK_LIFETIME = timedelta(hours=1)
 
 
 def send_email_verification(user) -> None:
@@ -37,3 +38,22 @@ def send_sign_in_code(user, channel: str) -> str:
         return user.email
     messaging.send_sms(user.phone, text)
     return mask_phone(user.phone)
+
+
+def reset_fingerprint(user) -> str:
+    # Changes whenever the password changes, so a reset link works only once.
+    return user.password_hash[-16:]
+
+
+def send_password_reset(user, channel: str) -> None:
+    token = codes.make_link_token("reset-password", {"uid": user.id, "pw": reset_fingerprint(user)})
+    link = f"{current_app.config['FRONTEND_URL']}/reset-password?token={token}"
+    if channel == "sms":
+        messaging.send_sms(user.phone, f"Reset your TrustBridge254 password: {link}")
+        return
+    messaging.send_email(
+        user.email,
+        "Reset your TrustBridge254 password",
+        f"Hello {user.full_name},\n\nChoose a new password: {link}\n\n"
+        "The link works once and expires in 1 hour. If you did not ask for this, ignore it.",
+    )

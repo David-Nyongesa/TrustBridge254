@@ -41,6 +41,7 @@ class User(TimestampMixin, db.Model):
     otp_attempts = db.Column(db.SmallInteger, nullable=False, server_default="0")
     otp_purpose = db.Column(db.String(12))
     otp_sent_at = db.Column(db.DateTime(timezone=True))
+    session_version = db.Column(db.Integer, nullable=False, server_default="0")
 
     __mapper_args__ = {"polymorphic_on": role, "polymorphic_identity": "user"}
 
@@ -124,3 +125,15 @@ class IdentityCheck(db.Model):
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
 
     user = db.relationship("User", foreign_keys=[user_id])
+
+
+class RevokedToken(db.Model):
+    __tablename__ = "revoked_tokens"
+
+    id = db.Column(db.Integer, primary_key=True)
+    jti = db.Column(db.String(36), nullable=False, unique=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    expires_at = db.Column(db.DateTime(timezone=True), nullable=False, index=True)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, server_default=db.func.now())

@@ -18,6 +18,7 @@ from app.models.user import (
     IdentityCheck,
     Landlord,
     Renter,
+    RevokedToken,
     User,
     VehicleOwner,
 )
@@ -46,6 +47,7 @@ __all__ = [
     "Rate",
     "RentalRequest",
     "Renter",
+    "RevokedToken",
     "Ticket",
     "TicketUpdate",
     "Unit",

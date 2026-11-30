@@ -24,11 +24,15 @@ class Config:
     CORS_ORIGINS = [
         o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
     ]
+    BEHIND_PROXY = os.getenv("BEHIND_PROXY", "0") == "1"
     FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", SECRET_KEY)
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=15)
     JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=7)
+
+    RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
+    RATELIMIT_HEADERS_ENABLED = True
 
     PRIVACY_POLICY_VERSION = "2026-11"
     MESSAGING_BACKEND = os.getenv("MESSAGING_BACKEND", "console")
