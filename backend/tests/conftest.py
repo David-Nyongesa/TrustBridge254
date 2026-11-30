@@ -2,28 +2,43 @@ from datetime import UTC, date, datetime
 
 import pytest
 from sqlalchemy import text
+from werkzeug.security import generate_password_hash
 
 from app import create_app
 from app.config import TestConfig
 from app.extensions import db as _db
 from app.reference_data import COUNTIES
 
+PASSWORD = "Secret123!"
+PASSWORD_HASH = generate_password_hash(PASSWORD)
 
-@pytest.fixture()
-def app():
+
+@pytest.fixture(scope="session")
+def _schema():
+    """Create the tables once per test run."""
     app = create_app(TestConfig)
     with app.app_context():
         _db.drop_all()
         _db.session.execute(text("CREATE EXTENSION IF NOT EXISTS btree_gist"))
         _db.session.commit()
         _db.create_all()
+    yield
+    with app.app_context():
+        _db.drop_all()
+
+
+@pytest.fixture()
+def app(_schema):
+    app = create_app(TestConfig)
+    with app.app_context():
+        tables = ", ".join(table.name for table in _db.metadata.sorted_tables)
+        _db.session.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
         from app.models import County
 
         _db.session.add_all(County(id=i, name=n) for i, n in COUNTIES)
         _db.session.commit()
         yield app
         _db.session.remove()
-        _db.drop_all()
 
 
 @pytest.fixture()
@@ -47,7 +62,7 @@ def make_user(role_class, name, email, phone):
     user = role_class(
         full_name=name, email=email, phone=phone, email_verified_at=now, phone_verified_at=now
     )
-    user.set_password("Secret123!")
+    user.password_hash = PASSWORD_HASH
     _db.session.add(user)
     _db.session.commit()
     return user
