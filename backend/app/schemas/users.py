@@ -7,6 +7,7 @@ PERMISSION_FLAGS = (
     "can_list_vehicles",
     "can_manage_for_landlords",
     "can_rent",
+    "can_submit_identity",
 )
 
 

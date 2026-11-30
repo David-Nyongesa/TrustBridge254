@@ -68,6 +68,20 @@ def vehicle_owner(app):
 
 
 @pytest.fixture()
+def agent(app):
+    from app.models import Agent
+
+    return make_user(Agent, "Mutua Kioko", "mutua@test.com", "254744000005")
+
+
+@pytest.fixture()
+def admin(app):
+    from app.models import Admin
+
+    return make_user(Admin, "Site Admin", "admin@test.com", "254700000009")
+
+
+@pytest.fixture()
 def renter(app):
     from app.models import Renter
 
