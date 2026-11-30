@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+/*
+  TrustBridge254 brand: royal blue, gold and white (see the Brand sheet on the UI design canvas).
+  Use as bg-royal, text-gold-deep, border-line, etc.
+  - Royal carries trust: headers, sidebar, headings, secondary buttons.
+  - Gold marks the one main action on a screen. Text on gold is royal.
+  - Gold is never text on white (2.2:1 contrast); use gold-deep (5.1:1) instead.
+*/
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+
+  --color-royal: #0b1e5b;
+  --color-royal-light: #1a3a9c;
+  --color-night: #071341;
+  --color-gold: #d4a72c;
+  --color-gold-deep: #8a6a12;
+  --color-gold-tint: #fbf4df;
+  --color-mist: #f7f8fc;
+  --color-ink: #0e1630;
+  --color-muted: #5a6380;
+  --color-line: #e3e7f2;
+  --color-sky: #c9d3f0;
+  --color-ok: #e6f4ea;
+  --color-ok-ink: #1e6b3a;
+  --color-danger: #b42318;
+}
+
+body {
+  background: var(--color-mist);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
