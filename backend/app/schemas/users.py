@@ -1,0 +1,31 @@
+from marshmallow import Schema, fields
+
+PERMISSION_FLAGS = (
+    "can_manage_users",
+    "can_review_listings",
+    "can_list_properties",
+    "can_list_vehicles",
+    "can_manage_for_landlords",
+    "can_rent",
+)
+
+
+class UserSchema(Schema):
+    id = fields.Int()
+    full_name = fields.Str()
+    email = fields.Str()
+    phone = fields.Str()
+    role = fields.Str()
+    kyc_status = fields.Str()
+    email_verified = fields.Function(lambda user: user.email_verified_at is not None)
+    phone_verified = fields.Function(lambda user: user.phone_verified_at is not None)
+    payout_phone = fields.Str(allow_none=True)
+    marketing_opt_in = fields.Bool()
+    permissions = fields.Function(
+        lambda user: [flag for flag in PERMISSION_FLAGS if getattr(user, flag)]
+    )
+    created_at = fields.DateTime()
+
+
+class MessageSchema(Schema):
+    message = fields.Str()

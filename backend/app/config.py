@@ -23,6 +23,10 @@ class Config:
     CORS_ORIGINS = [
         o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
     ]
+    FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+
+    PRIVACY_POLICY_VERSION = "2026-11"
+    MESSAGING_BACKEND = os.getenv("MESSAGING_BACKEND", "console")
 
     API_TITLE = "TrustBridge254 API"
     API_VERSION = "v1"
@@ -38,3 +42,4 @@ class TestConfig(Config):
         "TEST_DATABASE_URL",
         "postgresql+psycopg://trustbridge:trustbridge@localhost:5432/trustbridge_test",
     )
+    MESSAGING_BACKEND = "memory"

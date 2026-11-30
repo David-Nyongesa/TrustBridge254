@@ -39,6 +39,8 @@ class User(TimestampMixin, db.Model):
     otp_hash = db.Column(db.String(255))
     otp_expires_at = db.Column(db.DateTime(timezone=True))
     otp_attempts = db.Column(db.SmallInteger, nullable=False, server_default="0")
+    otp_purpose = db.Column(db.String(12))
+    otp_sent_at = db.Column(db.DateTime(timezone=True))
 
     __mapper_args__ = {"polymorphic_on": role, "polymorphic_identity": "user"}
 
@@ -54,6 +56,10 @@ class User(TimestampMixin, db.Model):
 
     def check_password(self, raw_password: str) -> bool:
         return check_password_hash(self.password_hash, raw_password)
+
+    @property
+    def contacts_verified(self) -> bool:
+        return self.email_verified_at is not None and self.phone_verified_at is not None
 
     @property
     def is_verified(self) -> bool:
