@@ -1,0 +1,121 @@
+import { ArrowRight, CircleCheck, CircleDashed, Search, UserRound } from "lucide-react";
+import { useSelector } from "react-redux";
+import { Link } from "react-router-dom";
+
+import ProgressRing from "../../components/ProgressRing";
+import { BridgeArcs, Card } from "../../components/ui";
+import { selectUser } from "../../store/authSlice";
+import { formatPhone } from "../../utils/format";
+import { ROLE_LABELS } from "../../utils/labels";
+
+function greeting(date = new Date()) {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", { hour: "numeric", timeZone: "Africa/Nairobi" }).format(date),
+  );
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+export function accountChecks(user) {
+  return [
+    { title: "Email", done: user.email_verified, detail: user.email },
+    {
+      title: "Phone",
+      done: user.phone_verified,
+      detail: user.phone_verified ? formatPhone(user.phone) : "Enter the SMS code we sent",
+      to: "/account/profile",
+      action: "Confirm",
+    },
+    {
+      title: "M-Pesa payout number",
+      done: Boolean(user.payout_phone),
+      detail: user.payout_phone ? formatPhone(user.payout_phone) : "Where your payouts go",
+      to: "/account/profile",
+      action: "Add",
+    },
+  ];
+}
+
+const QUICK_LINKS = [
+  { to: "/houses", label: "Browse rentals", icon: Search },
+  { to: "/account/profile", label: "Edit your profile", icon: UserRound },
+];
+
+export default function OverviewPage() {
+  const user = useSelector(selectUser);
+  const checks = accountChecks(user);
+  const done = checks.filter((check) => check.done).length;
+  const percent = Math.round((done / checks.length) * 100);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-royal to-night p-7 text-white shadow-lift md:p-10">
+        <BridgeArcs />
+        <div className="relative flex flex-wrap items-center justify-between gap-6">
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-bold tracking-wide text-gold uppercase">
+              {ROLE_LABELS[user.role]}
+            </p>
+            <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
+              {greeting()}, {user.full_name.split(" ")[0]}
+            </h1>
+            <p className="text-sky">
+              {done === checks.length
+                ? "Your account is complete."
+                : `${checks.length - done} thing${checks.length - done === 1 ? "" : "s"} left to set up.`}
+            </p>
+          </div>
+          <ProgressRing value={percent} label="Account set-up" />
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card>
+          <h2 className="text-lg font-bold text-heading">Account checks</h2>
+          <ul className="mt-4 flex flex-col divide-y divide-line">
+            {checks.map((check) => (
+              <li key={check.title} className="flex items-center gap-4 py-3.5">
+                {check.done ? (
+                  <CircleCheck size={24} className="flex-none text-ok-ink" aria-label="Done" />
+                ) : (
+                  <CircleDashed size={24} className="flex-none text-accent" aria-label="To do" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-ink">{check.title}</p>
+                  <p className="truncate text-sm text-muted">{check.detail}</p>
+                </div>
+                {!check.done && check.to && (
+                  <Link
+                    to={check.to}
+                    className="flex items-center gap-1 font-bold whitespace-nowrap text-link"
+                  >
+                    {check.action} <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <Card className="flex flex-col gap-2">
+          <h2 className="mb-2 text-lg font-bold text-heading">Shortcuts</h2>
+          {QUICK_LINKS.map(({ to, label, icon: Icon }) => (
+            <Link
+              key={label}
+              to={to}
+              className="group flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold text-ink hover:bg-subtle"
+            >
+              <Icon size={18} className="text-muted" aria-hidden="true" />
+              <span className="flex-1">{label}</span>
+              <ArrowRight
+                size={16}
+                aria-hidden="true"
+                className="text-muted transition group-hover:translate-x-0.5"
+              />
+            </Link>
+          ))}
+        </Card>
+      </div>
+    </div>
+  );
+}

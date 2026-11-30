@@ -1,5 +1,8 @@
 import { configureStore, createSlice } from "@reduxjs/toolkit";
 
+import { onSessionEnded } from "../api/client";
+import authReducer, { sessionEnded } from "./authSlice";
+
 const appSlice = createSlice({
   name: "app",
   initialState: { apiStatus: "unknown" },
@@ -13,5 +16,7 @@ const appSlice = createSlice({
 export const { setApiStatus } = appSlice.actions;
 
 export function makeStore() {
-  return configureStore({ reducer: { app: appSlice.reducer } });
+  const store = configureStore({ reducer: { app: appSlice.reducer, auth: authReducer } });
+  onSessionEnded(() => store.dispatch(sessionEnded()));
+  return store;
 }

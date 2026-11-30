@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
@@ -70,9 +70,22 @@ describe("app shell", () => {
   it("has links to every section", () => {
     renderAt("/");
 
-    for (const name of ["Home", "Houses", "Cars and motorcycles", "System status"]) {
-      expect(screen.getByRole("link", { name })).toBeInTheDocument();
+    const header = within(screen.getByRole("banner"));
+    for (const name of [
+      "TrustBridge254 home",
+      "Houses",
+      "Cars and motorcycles",
+      "Sign in",
+      "Create account",
+    ]) {
+      expect(header.getByRole("link", { name })).toBeInTheDocument();
     }
+    const footer = within(screen.getByRole("contentinfo"));
+    expect(footer.getByRole("link", { name: "System status" })).toHaveAttribute("href", "/status");
+    expect(footer.getByRole("link", { name: "Privacy notice" })).toHaveAttribute(
+      "href",
+      "/privacy",
+    );
   });
 
   it("shows the home page with both ways to start", () => {
@@ -89,15 +102,48 @@ describe("app shell", () => {
     expect(screen.getByText("Every owner ID-verified")).toBeInTheDocument();
   });
 
-  it("opens and closes the phone menu", async () => {
+  it("has a tab bar for phones", () => {
     renderAt("/");
-    const button = screen.getByRole("button", { name: "Menu" });
 
-    expect(button).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(button);
-    expect(screen.getByRole("button", { name: "Close" })).toHaveAttribute("aria-expanded", "true");
-    await userEvent.click(screen.getByRole("link", { name: "Houses" }));
-    expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("heading", { name: "Houses" })).toBeInTheDocument();
+    const tabs = within(screen.getByRole("navigation", { name: "Tabs" }));
+    expect(tabs.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Home",
+      "Houses",
+      "Vehicles",
+      "Sign in",
+    ]);
+  });
+
+  it("switches between light and dark mode and remembers it", async () => {
+    renderAt("/");
+
+    await userEvent.click(screen.getByRole("button", { name: "Switch to dark mode" }));
+
+    expect(document.documentElement).toHaveClass("dark");
+    expect(localStorage.getItem("tb254.theme")).toBe("dark");
+    await userEvent.click(screen.getByRole("button", { name: "Switch to light mode" }));
+    expect(document.documentElement).not.toHaveClass("dark");
+  });
+
+  it("opens the command palette with Ctrl+K and jumps to a page", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({}),
+    });
+    renderAt("/");
+
+    await userEvent.keyboard("{Control>}k{/Control}");
+    const search = screen.getByRole("combobox", { name: "Search pages and actions" });
+    await userEvent.type(search, "privacy");
+    expect(screen.getByRole("option")).toHaveTextContent("Privacy notice");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await userEvent.type(screen.getByRole("combobox"), "cars");
+    await userEvent.keyboard("{Enter}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Cars and motorcycles" })).toBeInTheDocument();
   });
 });
