@@ -3,8 +3,39 @@ const kes = new Intl.NumberFormat("en-KE", {
   maximumFractionDigits: 2,
 });
 
-export function formatKES(amount) {
-  return `KES ${kes.format(Number(amount))}`;
+const kesWhole = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
+
+export function formatKES(amount, { cents = true } = {}) {
+  const value = Number(amount);
+  return `KES ${(cents ? kes : kesWhole).format(value)}`;
+}
+
+export function formatCompactKES(amount) {
+  const value = Number(amount);
+  if (value >= 1e6) return `${Number((value / 1e6).toFixed(1))}M`;
+  if (value >= 1e3) return `${Number((value / 1e3).toFixed(value >= 1e4 ? 0 : 1))}K`;
+  return String(Math.round(value));
+}
+
+const day = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+export function formatDay(isoDate) {
+  return day.format(new Date(`${isoDate}T00:00:00Z`)).replace(",", "");
+}
+
+export function addDays(isoDate, days) {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export function daysBetween(start, end) {
+  return Math.round((new Date(`${end}T00:00:00Z`) - new Date(`${start}T00:00:00Z`)) / 86400000);
 }
 
 const nairobiDate = new Intl.DateTimeFormat("en-GB", {

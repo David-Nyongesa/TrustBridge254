@@ -2,14 +2,19 @@ import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { isolate } from "./ui";
+
 export default function Lightbox({ images, index, onIndex, onClose }) {
   const [zoomed, setZoomed] = useState(false);
   const touchX = useRef(null);
+  const root = useRef(null);
   const count = images.length;
   const go = (step) => {
     setZoomed(false);
     onIndex((index + step + count) % count);
   };
+
+  useEffect(() => isolate(root.current), []);
 
   useEffect(() => {
     const onKey = (event) => {
@@ -30,6 +35,7 @@ export default function Lightbox({ images, index, onIndex, onClose }) {
     "flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20 backdrop-blur hover:bg-white/20";
   return createPortal(
     <div
+      ref={root}
       role="dialog"
       aria-modal="true"
       aria-label={`Photo ${index + 1} of ${count}`}

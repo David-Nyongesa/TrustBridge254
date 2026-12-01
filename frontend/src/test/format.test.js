@@ -1,17 +1,57 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addDays,
+  daysBetween,
+  formatCompactKES,
   formatDateTime,
+  formatDay,
   formatKES,
   formatPhone,
   formatRelative,
   normalisePhone,
 } from "../utils/format";
+import { vehicleQuote } from "../utils/quote";
 
 describe("format helpers", () => {
   it("shows money in KES with two decimals", () => {
     expect(formatKES(45000)).toBe("KES 45,000.00");
     expect(formatKES("1234.5")).toBe("KES 1,234.50");
+  });
+
+  it("drops cents on whole prices and shortens map labels", () => {
+    expect(formatKES("30000.00", { cents: false })).toBe("KES 30,000");
+    expect(formatCompactKES("30000.00")).toBe("30K");
+    expect(formatCompactKES(3500)).toBe("3.5K");
+    expect(formatCompactKES(1250000)).toBe("1.3M");
+    expect(formatCompactKES(800)).toBe("800");
+  });
+
+  it("works with calendar dates", () => {
+    expect(formatDay("2026-12-01")).toBe("Tue 1 Dec");
+    expect(addDays("2026-12-30", 3)).toBe("2027-01-02");
+    expect(daysBetween("2026-12-30", "2027-01-02")).toBe(3);
+  });
+
+  it("estimates a hire with weekly pricing, a driver and the deposit", () => {
+    const vehicle = {
+      daily_rate: "3500.00",
+      weekly_rate: "21000.00",
+      driver_daily_rate: "2000.00",
+      deposit: "10000.00",
+    };
+    const quote = vehicleQuote(vehicle, "2026-12-01", "2026-12-10", { driver: true });
+
+    expect(quote.days).toBe(9);
+    expect(quote.lines).toEqual([
+      { label: "1 week", amount: 21000 },
+      { label: "2 days", amount: 7000 },
+      { label: "Driver, 9 days", amount: 18000 },
+    ]);
+    expect([quote.hire, quote.total, quote.saving]).toEqual([46000, 56000, 3500]);
+    expect(
+      vehicleQuote({ ...vehicle, weekly_rate: null }, "2026-12-01", "2026-12-03").lines,
+    ).toEqual([{ label: "2 days", amount: 7000 }]);
   });
 
   it("shows UTC timestamps in Nairobi time", () => {

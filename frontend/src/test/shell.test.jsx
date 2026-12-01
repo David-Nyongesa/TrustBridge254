@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import App from "../App";
+import { mockApi } from "./helpers";
 import { makeStore } from "../store";
 
 function renderAt(path, store = makeStore()) {
@@ -110,6 +111,7 @@ describe("app shell", () => {
       "Home",
       "Houses",
       "Vehicles",
+      "Saved",
       "Sign in",
     ]);
   });
@@ -126,17 +128,18 @@ describe("app shell", () => {
   });
 
   it("opens the command palette with Ctrl+K and jumps to a page", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({}),
+    mockApi({
+      "GET /api/listings": { body: { items: [], page: 1, pages: 1, total: 0 } },
+      "GET /api/counties": { body: [] },
     });
     renderAt("/");
 
     await userEvent.keyboard("{Control>}k{/Control}");
-    const search = screen.getByRole("combobox", { name: "Search pages and actions" });
+    const search = screen.getByRole("combobox", { name: "Search pages, actions and listings" });
     await userEvent.type(search, "privacy");
-    expect(screen.getByRole("option")).toHaveTextContent("Privacy notice");
+    expect(within(screen.getByRole("listbox")).getByRole("option")).toHaveTextContent(
+      "Privacy notice",
+    );
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
 
@@ -145,5 +148,35 @@ describe("app shell", () => {
     await userEvent.keyboard("{Enter}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { name: "Cars and motorcycles" })).toBeInTheDocument();
+  });
+
+  it("finds listings by name from the command palette", async () => {
+    const card = {
+      id: 5,
+      category: "property",
+      title: "Sunrise Apartments, Kilimani",
+      price: "30000.00",
+      price_period: "month",
+    };
+    const calls = mockApi({
+      "GET /api/listings?category=property&q=sunrise": {
+        body: { items: [card], page: 1, pages: 1, total: 1 },
+      },
+      "GET /api/listings": { body: { items: [], page: 1, pages: 1, total: 0 } },
+      "GET /api/listings/5": { status: 404, body: { error: { message: "Not found." } } },
+      "GET /api/counties": { body: [] },
+    });
+    renderAt("/");
+
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await userEvent.type(screen.getByRole("combobox"), "sunrise");
+    const option = await within(screen.getByRole("listbox")).findByRole("option", {
+      name: /Sunrise Apartments, Kilimani/,
+    });
+    expect(option).toHaveTextContent("KES 30,000 / month");
+    await userEvent.click(option);
+
+    expect(await screen.findByRole("heading", { name: "Listing not available" })).toBeVisible();
+    expect(calls.some((c) => c.path === "/api/listings?category=vehicle&q=sunrise")).toBe(true);
   });
 });
