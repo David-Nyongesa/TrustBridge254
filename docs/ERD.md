@@ -1,6 +1,6 @@
 # TrustBridge254 — database (ERD)
 
-23 tables. Generated from the SQLAlchemy models; regenerate it when a model changes.
+24 tables, matching the SQLAlchemy models in `backend/app/models`. Update this file in the same pull request as any model change.
 
 Key rules enforced by PostgreSQL:
 
@@ -10,6 +10,8 @@ Key rules enforced by PostgreSQL:
 - `rental_requests`: one pending request per renter per unit or vehicle.
 - `agreements`: cannot be active until both parties have signed.
 - `ledger_entries`: each line is a debit or a credit, never both.
+- `listings.latitude` and `listings.longitude` are optional and set together; the API accepts only points inside Kenya.
+- `revoked_tokens`: a signed-out token's ID is stored until the token would have expired; raising `users.session_version` ends every session of that user at once.
 
 ```mermaid
 erDiagram
@@ -36,6 +38,7 @@ erDiagram
   LISTINGS ||--o{ LISTING_PHOTOS : "listing_id"
   USERS ||--o{ LISTINGS : "reviewed_by"
   USERS ||--o{ LISTINGS : "owner_id"
+  USERS ||--o{ LISTINGS : "agent_id"
   COUNTIES ||--o{ LISTINGS : "county_id"
   PAYMENTS ||--o{ MPESA_CALLBACKS : "payment_id"
   USERS ||--o{ NOTIFICATIONS : "user_id"
@@ -50,6 +53,7 @@ erDiagram
   USERS ||--o{ RENTAL_REQUESTS : "renter_id"
   LISTINGS ||--o{ RENTAL_REQUESTS : "listing_id"
   USERS ||--o{ RENTAL_REQUESTS : "decided_by"
+  USERS ||--o{ REVOKED_TOKENS : "user_id"
   USERS ||--o{ TICKET_UPDATES : "author_id"
   TICKETS ||--o{ TICKET_UPDATES : "ticket_id"
   LISTINGS ||--o{ TICKETS : "listing_id"
@@ -130,8 +134,11 @@ erDiagram
   LISTINGS {
     integer id PK
     integer owner_id FK
+    integer agent_id FK
     string category
     smallinteger county_id FK
+    numeric latitude
+    numeric longitude
     string status
     integer reviewed_by FK
   }
@@ -204,6 +211,12 @@ erDiagram
     integer assigned_to FK
     string status
   }
+  REVOKED_TOKENS {
+    integer id PK
+    string jti UK
+    integer user_id FK
+    datetime expires_at
+  }
   UNITS {
     integer id PK
     integer listing_id FK
@@ -218,6 +231,7 @@ erDiagram
     string phone UK
     string role
     string kyc_status
+    integer session_version
   }
   VEHICLES {
     integer listing_id PK

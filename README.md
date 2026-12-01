@@ -1,33 +1,82 @@
 # TrustBridge254
 
-A Kenyan rental marketplace: landlords let houses and apartments, vehicle owners hire out cars and
-motorcycles, and renters find, book and pay by M-Pesa in one place.
-Flask API + React app in one repository.
+Rent a home or a ride anywhere in Kenya. TrustBridge254 is a rental marketplace where verified
+landlords list houses and flats, vehicle owners hire out cars and motorcycles, and renters see every
+fee before they commit.
 
-| Folder | What it is | How to run it |
-|---|---|---|
-| `backend/` | Flask REST API, PostgreSQL, Swagger docs | see [backend/README.md](backend/README.md) |
-| `frontend/` | React app (Vite, Redux Toolkit, Tailwind) | see [frontend/README.md](frontend/README.md) |
-| `docs/` | Database diagram and project documents | [docs/ERD.md](docs/ERD.md) |
+## Features
 
-## Plan
+Version 0.2.0 covers accounts and listings:
 
-15 days, five 3-day sprints, each ending at a milestone gate and a tagged release:
+- **Accounts.** Renters, landlords, vehicle owners and agents sign up with privacy consent. They confirm their email by link and their phone by SMS code.
+- **Sign-in.** Sign-in takes a password plus a one-time code. Sessions renew quietly. A password reset signs the account out on every device.
+- **Identity checks.** ID and selfie uploads are stored privately and reviewed by an administrator.
+- **Property listings.** Owners add a property in a guided wizard and drop a pin on a map. Each unit has rent, deposit and service charge, plus its own M-Pesa account reference.
+- **Car and motorcycle listings.** Owners record insurance details. A vehicle whose insurance has expired never appears in search.
+- **Listing review.** Every listing is reviewed before it goes live. Each admin decision is written to an audit log.
+- **Search.** Results update as visitors type and filter by county, town, price and bedrooms, in a grid, a list or on a map with price pins.
+- **Listing pages.** A photo gallery, the full fee breakdown for each unit, a map with directions, and for vehicles a date picker that prices the hire around existing bookings.
+- **Shortlist.** Visitors save listings on their device and compare them side by side.
+- **Web app.** Light and dark themes, a command palette (Ctrl K or ⌘K) that also finds listings, in-app notifications, and a tab bar on phones.
 
-| Sprint | Days | Goal | Release |
-|---|---|---|---|
-| S1 | 1–3 | Blueprint and foundation | v0.1.0 |
-| S2 | 4–6 | Accounts and listings | v0.2.0 |
-| S3 | 7–9 | Rental lifecycle | v0.3.0 |
-| S4 | 10–12 | Payments and operations | v0.4.0 |
-| S5 | 13–15 | Compliance, hardening and launch | v1.0.0 |
+Next releases add rental requests and agreements, M-Pesa payments, and compliance reporting.
 
-## How work is done (Gitflow)
+## Tech stack
 
-- `main` = what is released at each milestone gate. Never push to it directly.
-- `development` = where finished work is merged.
-- One branch per backlog card, made from `development`: `feature/TB-xx-short-name`
-  (`chore/`, `ci/`, `docs/`, `test/` for non-feature work).
-- Commit messages: `feat: add vehicle form`, `fix: reject past move-in dates`, `test: ...`, `docs: ...`
-- Open a pull request into `development`. CI must pass before it can be merged.
-- No work starts without an issue on the TrustBridge254 project board.
+| Layer    | Tools                                                                     |
+| -------- | ------------------------------------------------------------------------- |
+| API      | Python 3.12, Flask, flask-smorest (OpenAPI), SQLAlchemy 2, Flask-Migrate |
+| Auth     | Flask-JWT-Extended, one-time codes, Flask-Limiter                        |
+| Database | PostgreSQL 16                                                             |
+| Files    | Cloudinary                                                                |
+| Web app  | React 19, Vite, Redux Toolkit, React Router, Tailwind CSS 4, Leaflet      |
+| Quality  | pytest, Ruff, Vitest, Testing Library, oxlint, Prettier, GitHub Actions  |
+
+## Repository layout
+
+```
+backend/    Flask API, migrations and tests
+frontend/   React web app
+docs/       Database diagram, permission matrix and Postman collection
+```
+
+## Getting started
+
+You need Python 3.12, Node.js 20 and PostgreSQL 16.
+
+1. Start the API: see [backend/README.md](backend/README.md).
+2. Start the web app: see [frontend/README.md](frontend/README.md).
+3. Open http://localhost:5173.
+
+API reference: http://localhost:5000/api/docs (Swagger UI).
+
+## Testing
+
+| What        | Command                                                         |
+| ----------- | --------------------------------------------------------------- |
+| API         | `cd backend && pytest`                                          |
+| Web app     | `cd frontend && npm test`                                       |
+| End to end  | Postman collection in [docs/postman](docs/postman/README.md)    |
+
+GitHub Actions runs linting, formatting, migrations and both test suites on every pull request.
+
+## Documentation
+
+- [Permission matrix](docs/permissions.md): what each role may do. The tests check every row.
+- [Database diagram](docs/ERD.md)
+- [Postman collection](docs/postman/README.md)
+- [Changelog](CHANGELOG.md)
+
+## Built for Kenya
+
+- Phone numbers are stored as `2547…` or `2541…`.
+- Money is in KES, and times are shown in East Africa Time.
+- Consent is recorded under the Data Protection Act, 2019.
+- Vehicles need valid insurance to be listed.
+
+## Contributing
+
+- `main` holds released versions; `development` collects finished work.
+- Branch from `development` as `feature/TB-xx-short-name`, or `fix/`, `chore/`, `docs/`, `test/`.
+- Write commit messages in [Conventional Commits](https://www.conventionalcommits.org/) style, for example `feat: add vehicle form`.
+- Open a pull request into `development`. Both CI checks must pass before it can be merged.

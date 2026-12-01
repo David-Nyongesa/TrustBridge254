@@ -46,7 +46,7 @@ def _user_by_email(email: str) -> User | None:
 @blp.arguments(RegisterSchema)
 @blp.response(201, RegisteredSchema)
 def register(data):
-    # Create a Renter, Landlord, Vehicle owner or Agent account.
+    """Create a Renter, Landlord, Vehicle owner or Agent account."""
     taken = db.session.scalar(
         select(User.id).where(or_(User.email == data["email"], User.phone == data["phone"]))
     )
@@ -77,7 +77,7 @@ def register(data):
 @blp.arguments(VerifyEmailSchema)
 @blp.response(200, MessageSchema)
 def verify_email(data):
-    # Confirm an email address with the link token.
+    """Confirm an email address with the link token."""
     try:
         payload = codes.read_link_token("verify-email", data["token"], accounts.EMAIL_LINK_LIFETIME)
     except codes.CodeError as exc:
@@ -96,7 +96,7 @@ def verify_email(data):
 @blp.arguments(VerifyPhoneSchema)
 @blp.response(200, MessageSchema)
 def verify_phone(data):
-    # Confirm a phone number with the SMS code.
+    """Confirm a phone number with the SMS code."""
     user = _user_by_email(data["email"])
     if user is None:
         abort(400, message="That code has expired. Ask for a new one.")
@@ -115,14 +115,14 @@ def verify_phone(data):
 @blp.arguments(ResendSchema)
 @blp.response(202, MessageSchema)
 def resend_verification(data):
-    # Send a new email link or SMS code. The reply never reveals whether the account exists.
+    """Send a new email link or SMS code. The reply never reveals whether the account exists."""
     user = _user_by_email(data["email"])
     if user is None:
         return {"message": RESEND_MESSAGE}
     if data["channel"] == "email" and user.email_verified_at is None:
         accounts.send_email_verification(user)
     elif data["channel"] == "sms" and user.phone_verified_at is None:
-        wait = codes.seconds_until_resend(user)
+        wait = codes.seconds_until_resend(user, "verify_phone")
         if wait:
             abort(429, message=f"Wait {wait} seconds before asking for a new code.")
         accounts.send_phone_code(user)
@@ -135,7 +135,7 @@ def resend_verification(data):
 @blp.arguments(LoginSchema)
 @blp.response(202, CodeSentSchema)
 def login(data):
-    # Check the password and send a 6-digit sign-in code by SMS or email.
+    """Check the password and send a 6-digit sign-in code by SMS or email."""
     user = _user_by_email(data["email"])
     if user is None:
         check_password_hash(DUMMY_HASH, data["password"])
@@ -146,7 +146,7 @@ def login(data):
         abort(403, message="This account is suspended. Contact support.")
     if not user.contacts_verified:
         abort(403, message="Confirm your email and phone number before signing in.")
-    wait = codes.seconds_until_resend(user)
+    wait = codes.seconds_until_resend(user, "sign_in")
     if wait:
         abort(429, message=f"Wait {wait} seconds before asking for a new code.")
     destination = accounts.send_sign_in_code(user, data["channel"])
@@ -163,7 +163,7 @@ def login(data):
 @blp.arguments(LoginVerifySchema)
 @blp.response(200, SessionSchema)
 def login_verify(data):
-    # Exchange the sign-in code for an access token and a refresh token.
+    """Exchange the sign-in code for an access token and a refresh token."""
     user = _user_by_email(data["email"])
     if user is None or not user.is_active:
         abort(400, message="That code has expired. Ask for a new one.")
@@ -180,7 +180,7 @@ def login_verify(data):
 @jwt_required(refresh=True)
 @blp.response(200, SessionSchema)
 def refresh():
-    # Swap a refresh token for a new pair. The old refresh token stops working.
+    """Swap a refresh token for a new pair. The old refresh token stops working."""
     revoke(get_jwt())
     db.session.commit()
     return {**issue_tokens(current_user), "user": current_user}
@@ -191,7 +191,7 @@ def refresh():
 @blp.arguments(LogoutSchema)
 @blp.response(200, MessageSchema)
 def logout(data):
-    # Revoke the access token and, if sent, the matching refresh token.
+    """Revoke the access token and, if sent, the matching refresh token."""
     revoke(get_jwt())
     if data["refresh_token"]:
         try:
@@ -209,7 +209,7 @@ def logout(data):
 @blp.arguments(ForgotPasswordSchema)
 @blp.response(202, MessageSchema)
 def forgot_password(data):
-    # Send a one-time reset link by email or SMS.
+    """Send a one-time reset link by email or SMS."""
     user = _user_by_email(data["email"])
     if user is not None and user.is_active:
         accounts.send_password_reset(user, data["channel"])
@@ -221,7 +221,7 @@ def forgot_password(data):
 @blp.arguments(ResetPasswordSchema)
 @blp.response(200, MessageSchema)
 def reset_password(data):
-    # Set a new password and sign the account out everywhere.
+    """Set a new password and sign the account out everywhere."""
     try:
         payload = codes.read_link_token(
             "reset-password", data["token"], accounts.RESET_LINK_LIFETIME
