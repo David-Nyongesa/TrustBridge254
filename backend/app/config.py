@@ -31,6 +31,7 @@ class Config:
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=15)
     JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=7)
 
+    RATELIMIT_ENABLED = os.getenv("RATELIMIT_ENABLED", "1") == "1"
     RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True
 
@@ -39,6 +40,7 @@ class Config:
 
     PRIVACY_POLICY_VERSION = "2026-11"
     MESSAGING_BACKEND = os.getenv("MESSAGING_BACKEND", "console")
+    DEV_OUTBOX = os.getenv("DEV_OUTBOX", "0") == "1"
 
     API_TITLE = "TrustBridge254 API"
     API_VERSION = "v1"

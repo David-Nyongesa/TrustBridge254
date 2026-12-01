@@ -130,3 +130,15 @@ def test_suspended_users_token_stops_working(client, landlord):
     db.session.commit()
 
     assert client.get("/api/me", headers=headers).status_code == 401
+
+
+def test_signing_in_right_after_confirming_the_phone_is_allowed(client, landlord, outbox):
+    from app.services import accounts
+
+    landlord.phone_verified_at = None
+    accounts.send_phone_code(landlord)
+    db.session.commit()
+    code = last_code(outbox)
+    client.post("/api/auth/verify-phone", json={"email": LOGIN["email"], "code": code})
+
+    assert client.post("/api/auth/login", json=LOGIN).status_code == 202

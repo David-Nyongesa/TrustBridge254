@@ -4,6 +4,7 @@ import pkgutil
 from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from app import dev
 from app.cli import create_admin
 from app.config import Config
 from app.errors import register_error_handlers
@@ -31,6 +32,9 @@ def create_app(config_class=Config):
         module = importlib.import_module(f"app.resources.{info.name}")
         if hasattr(module, "blp"):
             api.register_blueprint(module.blp)
+
+    if app.config["DEV_OUTBOX"]:
+        api.register_blueprint(dev.blp)
 
     register_error_handlers(app)
     app.cli.add_command(create_admin)

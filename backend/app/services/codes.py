@@ -1,5 +1,3 @@
-# One-time SMS/email codes and signed links.
-
 import hashlib
 import hmac
 import math
@@ -30,8 +28,9 @@ def _digest(code: str) -> str:
     return hmac.new(key, code.encode(), hashlib.sha256).hexdigest()
 
 
-def seconds_until_resend(user) -> int:
-    if user.otp_sent_at is None:
+def seconds_until_resend(user, purpose: str) -> int:
+    # Seconds before another code of this kind may be sent; codes of other kinds don't count.
+    if user.otp_sent_at is None or user.otp_purpose != purpose:
         return 0
     remaining = (user.otp_sent_at + RESEND_AFTER - _now()).total_seconds()
     return max(0, math.ceil(remaining))
