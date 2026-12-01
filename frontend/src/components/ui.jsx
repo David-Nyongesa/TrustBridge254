@@ -384,12 +384,32 @@ export function Kbd({ children, className = "border-white/25 bg-white/10" }) {
   );
 }
 
+// Hides everything outside a dialog from pointer, keyboard and screen readers while it is open.
+export function isolate(node) {
+  let layer = node;
+  while (layer?.parentElement && layer.parentElement !== document.body) layer = layer.parentElement;
+  const hidden = [...document.body.children].filter(
+    (el) => el !== layer && !el.hasAttribute("inert"),
+  );
+  for (const el of hidden) {
+    el.setAttribute("inert", "");
+    el.setAttribute("aria-hidden", "true");
+  }
+  return () => {
+    for (const el of hidden) {
+      el.removeAttribute("inert");
+      el.removeAttribute("aria-hidden");
+    }
+  };
+}
+
 export function Modal({ open, onClose, label, className = "", children }) {
   const panel = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
     const previous = document.activeElement;
+    const restore = isolate(panel.current);
     const onKey = (event) => {
       if (event.key === "Escape") onClose();
     };
@@ -397,6 +417,7 @@ export function Modal({ open, onClose, label, className = "", children }) {
     document.body.style.overflow = "hidden";
     panel.current?.querySelector("input, button, [href], [tabindex]")?.focus();
     return () => {
+      restore();
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
       previous?.focus?.();

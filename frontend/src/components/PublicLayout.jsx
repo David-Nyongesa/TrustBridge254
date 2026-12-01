@@ -1,7 +1,8 @@
-import { Building2, Car, Home, Search, UserRound } from "lucide-react";
+import { Building2, Car, Heart, Home, Search, UserRound } from "lucide-react";
 import { useSelector } from "react-redux";
 import { Link, NavLink, Outlet } from "react-router-dom";
 
+import { useShortlist } from "../lib/idStore";
 import { INFO_LINKS, PUBLIC_LINKS } from "../lib/navigation";
 import { selectAuthStatus } from "../store/authSlice";
 import { openCommandPalette } from "./CommandPalette";
@@ -16,10 +17,12 @@ const TABS = [
   { to: "/", label: "Home", icon: Home, end: true },
   { to: "/houses", label: "Houses", icon: Building2 },
   { to: "/vehicles", label: "Vehicles", icon: Car },
+  { to: "/saved", label: "Saved", icon: Heart },
 ];
 
 export default function PublicLayout() {
   const signedIn = useSelector(selectAuthStatus) === "signedIn";
+  const saved = useShortlist().ids.length;
 
   return (
     <div className="flex min-h-screen flex-col pb-16 md:pb-0">
@@ -60,6 +63,26 @@ export default function PublicLayout() {
               onClick={openCommandPalette}
               className="text-sky hover:bg-white/10 hover:text-white lg:hidden"
             />
+            <NavLink
+              to="/saved"
+              aria-label={saved ? `Saved listings, ${saved}` : "Saved listings"}
+              title="Saved listings"
+              className={({ isActive }) =>
+                `relative hidden h-11 w-11 items-center justify-center rounded-xl transition md:flex ${
+                  isActive ? "bg-white/10 text-gold" : "text-sky hover:bg-white/10 hover:text-white"
+                }`
+              }
+            >
+              <Heart size={20} aria-hidden="true" />
+              {saved > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1 right-1 flex h-4 min-w-4 animate-scale-in items-center justify-center rounded-full bg-gold px-1 text-[10px] font-extrabold text-royal"
+                >
+                  {saved}
+                </span>
+              )}
+            </NavLink>
             <ThemeToggle className="text-sky hover:bg-white/10 hover:text-white" />
             {signedIn ? (
               <>
@@ -125,7 +148,7 @@ export default function PublicLayout() {
 
       <nav
         aria-label="Tabs"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
         {[
           ...TABS,

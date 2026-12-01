@@ -1,6 +1,7 @@
 import L from "leaflet";
 
 export const NAIROBI = [-1.2864, 36.8172];
+export const KENYA = { center: [0.25, 37.9], zoom: 6 };
 
 export function pinIcon() {
   return L.divIcon({

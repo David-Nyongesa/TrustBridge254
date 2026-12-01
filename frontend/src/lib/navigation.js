@@ -17,6 +17,8 @@ export const PUBLIC_LINKS = [
   { to: "/vehicles", label: "Cars and motorcycles", icon: Car },
 ];
 
+export const SAVED_LINK = { to: "/saved", label: "Saved listings", icon: Heart };
+
 export const INFO_LINKS = [
   { to: "/privacy", label: "Privacy notice", icon: ShieldCheck },
   { to: "/status", label: "System status", icon: Activity },

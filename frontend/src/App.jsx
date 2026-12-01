@@ -19,6 +19,9 @@ import VerifyEmailPage from "./pages/auth/VerifyEmailPage";
 import VerifyPage from "./pages/auth/VerifyPage";
 import HomePage from "./pages/HomePage";
 import PrivacyPage from "./pages/PrivacyPage";
+import ListingPage from "./pages/public/ListingPage";
+import SearchPage from "./pages/public/SearchPage";
+import ShortlistPage from "./pages/public/ShortlistPage";
 import StatusPage from "./pages/StatusPage";
 import IdentityQueuePage from "./pages/admin/IdentityQueuePage";
 import ListingQueuePage from "./pages/admin/ListingQueuePage";
@@ -44,15 +47,6 @@ function NotFound() {
   );
 }
 
-function ComingSoon({ title }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h1 className="text-3xl font-extrabold tracking-tight text-heading">{title}</h1>
-      <p className="text-muted">Listings appear here soon.</p>
-    </section>
-  );
-}
-
 export default function App() {
   const dispatch = useDispatch();
   const status = useSelector(selectAuthStatus);
@@ -66,8 +60,10 @@ export default function App() {
       <Routes>
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
-          <Route path="houses" element={<ComingSoon title="Houses" />} />
-          <Route path="vehicles" element={<ComingSoon title="Cars and motorcycles" />} />
+          <Route path="houses" element={<SearchPage key="property" category="property" />} />
+          <Route path="vehicles" element={<SearchPage key="vehicle" category="vehicle" />} />
+          <Route path="listings/:id" element={<ListingPage />} />
+          <Route path="saved" element={<ShortlistPage />} />
           <Route path="privacy" element={<PrivacyPage />} />
           <Route path="status" element={<StatusPage />} />
           <Route path="*" element={<NotFound />} />
