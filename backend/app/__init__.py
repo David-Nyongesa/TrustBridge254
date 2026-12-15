@@ -30,8 +30,12 @@ def create_app(config_class=Config):
 
     for info in pkgutil.iter_modules(resources.__path__):
         module = importlib.import_module(f"app.resources.{info.name}")
-        if hasattr(module, "blp"):
-            api.register_blueprint(module.blp)
+        if not hasattr(module, "blp"):
+            raise RuntimeError(
+                f"app/resources/{info.name}.py defines no `blp`, so its routes would be missing. "
+                "Check that the file was copied in full and has not been swapped with another."
+            )
+        api.register_blueprint(module.blp)
 
     if app.config["DEV_OUTBOX"]:
         api.register_blueprint(dev.blp)
