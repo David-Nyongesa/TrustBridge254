@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "TrustBridge254 API",
-    "description": "Gate 2 flow: a landlord signs up, verifies, lists a property, an administrator approves it and a visitor finds it.\n\nRun against a local API started with DEV_OUTBOX=1 so the requests can read one-time codes. See docs/postman/README.md.",
+    "description": "Gate 3 flow: a landlord lists a property and an administrator publishes it (Gate 2), then a verified renter applies, the two exchange messages, the owner approves and drafts the agreement, both sign, and the renter cancels.\n\nRun against a local API started with DEV_OUTBOX=1 so the requests can read one-time codes. See docs/postman/README.md.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -1348,7 +1348,1728 @@
       ]
     },
     {
-      "name": "8. Sign out",
+      "name": "8. A renter signs up and verifies identity",
+      "item": [
+        {
+          "name": "Listing page: find the unit to apply for",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/listings/{{propertyId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "const unit = pm.response.json().units.find((u) => u.code === \"A1\");",
+                  "pm.collectionVariables.set(\"unitId\", unit.id);",
+                  "pm.test(\"found unit A1\", () => pm.expect(unit).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register a renter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Otieno Ouma\",\n  \"email\": \"{{renterEmail}}\",\n  \"phone\": \"{{renterPhone}}\",\n  \"password\": \"Nairobi2026\",\n  \"role\": \"renter\",\n  \"accept_privacy\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const run = pm.collectionVariables.get(\"runId\");",
+                  "pm.collectionVariables.set(\"renterEmail\", `renter.${run}@example.com`);",
+                  "pm.collectionVariables.set(\"renterPhone\", `01${run}`);",
+                  "pm.collectionVariables.set(\"renterMsisdn\", `2541${run}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "const user = pm.response.json().user;",
+                  "pm.test(\"phone is stored as 2547XXXXXXXX\", () => pm.expect(user.phone).to.eql(pm.collectionVariables.get(\"renterMsisdn\")));",
+                  "pm.test(\"not verified yet\", () => pm.expect(user.email_verified || user.phone_verified).to.be.false);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Outbox: renter SMS code",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dev/outbox?to={{renterMsisdn}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const messages = pm.response.json();",
+                  "pm.test(\"a message was sent\", () => pm.expect(messages.length).to.be.above(0));",
+                  "const match = messages[0].body.match(/\\b(\\d{6})\\b/);",
+                  "pm.test(\"it contains a 6-digit code\", () => pm.expect(match).to.not.be.null);",
+                  "pm.collectionVariables.set(\"phoneCode\", match[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Outbox: renter email link",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dev/outbox?to={{renterEmail}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const link = pm.response.json()[0].body.match(/token=([^\\s]+)/);",
+                  "pm.test(\"the email has a link\", () => pm.expect(link).to.not.be.null);",
+                  "pm.collectionVariables.set(\"emailToken\", link[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify renter email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/verify-email",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{emailToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify renter phone",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/verify-phone",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{renterEmail}}\",\n  \"code\": \"{{phoneCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Renter sign in: password step",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{renterEmail}}\",\n  \"password\": \"Nairobi2026\",\n  \"channel\": \"email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 202\", () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Outbox: renter sign-in code",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dev/outbox?to={{renterEmail}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const messages = pm.response.json();",
+                  "pm.test(\"a message was sent\", () => pm.expect(messages.length).to.be.above(0));",
+                  "const match = messages[0].body.match(/\\b(\\d{6})\\b/);",
+                  "pm.test(\"it contains a 6-digit code\", () => pm.expect(match).to.not.be.null);",
+                  "pm.collectionVariables.set(\"signInCode\", match[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Renter sign in: code step",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login/verify",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{renterEmail}}\",\n  \"code\": \"{{signInCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const session = pm.response.json();",
+                  "pm.collectionVariables.set(\"renterToken\", session.access_token);",
+                  "pm.collectionVariables.set(\"renterRefresh\", session.refresh_token);",
+                  "pm.test(\"signed in as a renter\", () => pm.expect(session.user.role).to.eql(\"renter\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Applying before identity is verified is refused",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rental-requests",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listing_id\": \"{{propertyId}}\",\n  \"unit_id\": \"{{unitId}}\",\n  \"start_date\": \"{{startDate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"startDate\", new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"asks to verify identity\", () => pm.expect(pm.response.json().error.message).to.include(\"Verify your identity\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Renter uploads ID and selfie",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/me/identity",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "id_front",
+                  "type": "file",
+                  "src": "sample-photo.jpg"
+                },
+                {
+                  "key": "id_back",
+                  "type": "file",
+                  "src": "sample-photo.jpg"
+                },
+                {
+                  "key": "selfie",
+                  "type": "file",
+                  "src": "sample-photo.jpg"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "pm.test(\"check is pending\", () => pm.expect(pm.response.json().status).to.eql(\"pending\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Administrator finds the renter's check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/identity-checks",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const check = pm.response.json().find((c) => c.user.email === pm.collectionVariables.get(\"renterEmail\"));",
+                  "pm.test(\"the renter's check is waiting\", () => pm.expect(check).to.not.be.undefined);",
+                  "pm.collectionVariables.set(\"checkId\", check.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Administrator approves the renter",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/identity-checks/{{checkId}}/approve",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"verified\", () => pm.expect(pm.response.json().status).to.eql(\"verified\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. The renter applies for the unit",
+      "item": [
+        {
+          "name": "Quote the unit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/listings/{{propertyId}}/quote?unit_id={{unitId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "const quote = pm.response.json();",
+                  "pm.test(\"move-in total is rent + service charge + deposit\", () => pm.expect(quote.total).to.eql(\"93000.00\"));",
+                  "pm.test(\"the unit is free\", () => pm.expect(quote.available).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The owner cannot apply for their own property",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rental-requests",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{landlordToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listing_id\": \"{{propertyId}}\",\n  \"unit_id\": \"{{unitId}}\",\n  \"start_date\": \"{{startDate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"says so\", () => pm.expect(pm.response.json().error.message).to.include(\"your own listing\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Apply for the unit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rental-requests",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listing_id\": \"{{propertyId}}\",\n  \"unit_id\": \"{{unitId}}\",\n  \"start_date\": \"{{startDate}}\",\n  \"occupants\": 2,\n  \"message\": \"I work nearby and can move in on the date above.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 201\", () => pm.response.to.have.status(201));",
+                  "const created = pm.response.json();",
+                  "pm.collectionVariables.set(\"requestId\", created.id);",
+                  "pm.test(\"pending\", () => pm.expect(created.status).to.eql(\"pending\"));",
+                  "pm.test(\"priced by the server\", () => pm.expect(created.quoted_total).to.eql(\"93000.00\"));",
+                  "pm.test(\"no expiry for a tenancy\", () => pm.expect(created.expires_at).to.be.null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A second pending application is refused",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rental-requests",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listing_id\": \"{{propertyId}}\",\n  \"unit_id\": \"{{unitId}}\",\n  \"start_date\": \"{{startDate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The renter sees it in My requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/me/rental-requests",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"listed\", () => pm.expect(pm.response.json().items.map((r) => r.id)).to.include(pm.collectionVariables.get(\"requestId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The owner sees it in the request queue",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/owner/rental-requests?status=pending",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{landlordToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "const item = pm.response.json().items.find((r) => r.id === pm.collectionVariables.get(\"requestId\"));",
+                  "pm.test(\"the request is waiting\", () => pm.expect(item).to.not.be.undefined);",
+                  "pm.test(\"shows the applicant as verified\", () => pm.expect(item.renter.is_verified).to.be.true);",
+                  "pm.test(\"never shows the renter's phone\", () => pm.expect(JSON.stringify(item)).to.not.include(pm.collectionVariables.get(\"renterMsisdn\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The renter cannot open the owner queue",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/owner/rental-requests",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10. They exchange messages",
+      "item": [
+        {
+          "name": "The renter writes to the owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/conversations",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listing_id\": \"{{propertyId}}\",\n  \"body\": \"Call me on 0712 345 678 about the viewing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 201\", () => pm.response.to.have.status(201));",
+                  "const thread = pm.response.json();",
+                  "pm.collectionVariables.set(\"conversationId\", thread.id);",
+                  "pm.test(\"contact details are locked\", () => pm.expect(thread.contacts_unlocked).to.be.false);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The owner has one unread message",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/conversations/unread-count",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{landlordToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"one unread\", () => pm.expect(pm.response.json().unread).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The owner reads it: the phone number is hidden",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/conversations/{{conversationId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{landlordToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "const message = pm.response.json().items[0];",
+                  "pm.test(\"number is masked\", () => pm.expect(message.body).to.include(\"hidden until you have an agreement\"));",
+                  "pm.test(\"the digits are gone\", () => pm.expect(message.body).to.not.include(\"0712\"));",
+                  "pm.test(\"flagged as masked\", () => pm.expect(message.masked).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The owner marks it read and replies",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/conversations/{{conversationId}}/messages",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{landlordToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Thanks. I will approve your application today.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"sent by the owner\", () => pm.expect(pm.response.json().mine).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The renter sees the reply and reads it",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/conversations/{{conversationId}}/read",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"nothing unread\", () => pm.expect(pm.response.json().unread).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "11. The owner approves and drafts the agreement",
+      "item": [
+        {
+          "name": "The renter cannot approve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rental-requests/{{requestId}}/approve",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The owner approves",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rental-requests/{{requestId}}/approve",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{landlordToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Welcome. Please read and sign the agreement.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"approved\", () => pm.expect(pm.response.json().status).to.eql(\"approved\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approving again is refused",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rental-requests/{{requestId}}/approve",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{landlordToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The renter cannot draft the agreement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rental-requests/{{requestId}}/agreement",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The owner drafts the agreement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rental-requests/{{requestId}}/agreement",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{landlordToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notice_days\": 60,\n  \"grace_days\": 5,\n  \"late_fee\": \"500\",\n  \"cancellation_policy\": \"moderate\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 201\", () => pm.response.to.have.status(201));",
+                  "const agreement = pm.response.json();",
+                  "pm.collectionVariables.set(\"agreementId\", agreement.id);",
+                  "pm.collectionVariables.set(\"agreementNumber\", agreement.number);",
+                  "pm.test(\"awaiting signatures\", () => pm.expect(agreement.status).to.eql(\"awaiting_signature\"));",
+                  "pm.test(\"numbered TB-year-id\", () => pm.expect(agreement.number).to.match(/^TB-\\d{4}-\\d{5}$/));",
+                  "pm.test(\"wording is stored\", () => pm.expect(agreement.terms.sections.length).to.be.above(5));",
+                  "pm.test(\"notice period kept\", () => pm.expect(agreement.notice_days).to.eql(60));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The unit is now held",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/listings/{{propertyId}}/quote?unit_id={{unitId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"no longer available\", () => pm.expect(pm.response.json().available).to.be.false);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Applying for a held unit is refused",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rental-requests",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listing_id\": \"{{propertyId}}\",\n  \"unit_id\": \"{{unitId}}\",\n  \"start_date\": \"{{startDate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Contact details are visible now",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/conversations/{{conversationId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{landlordToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "const thread = pm.response.json();",
+                  "pm.test(\"unlocked\", () => pm.expect(thread.conversation.contacts_unlocked).to.be.true);",
+                  "pm.test(\"the original text is shown\", () => pm.expect(thread.items[0].body).to.include(\"0712 345 678\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "12. Both sides sign",
+      "item": [
+        {
+          "name": "The renter reads the agreement",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/agreements/{{agreementId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "const agreement = pm.response.json();",
+                  "pm.test(\"renter can sign\", () => pm.expect(agreement.can_sign).to.be.true);",
+                  "pm.test(\"sees the owner contact details\", () => pm.expect(agreement.counterpart.phone).to.eql(pm.collectionVariables.get(\"landlordMsisdn\")));",
+                  "pm.test(\"deposit and rent are stored\", () => pm.expect([agreement.rate, agreement.deposit]).to.eql([\"45000.00\", \"45000.00\"]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A wrong typed name is refused",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/agreements/{{agreementId}}/sign",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typed_name\": \"Someone Else\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"names the field\", () => pm.expect(pm.response.json().error.details).to.have.property(\"typed_name\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The renter signs",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/agreements/{{agreementId}}/sign",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typed_name\": \"Otieno Ouma\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"still waiting for the owner\", () => pm.expect(pm.response.json().status).to.eql(\"awaiting_signature\"));",
+                  "pm.test(\"signature time stored\", () => pm.expect(pm.response.json().renter.signed_at).to.not.be.null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Signing twice is refused",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/agreements/{{agreementId}}/sign",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typed_name\": \"Otieno Ouma\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The owner signs",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/agreements/{{agreementId}}/sign",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{landlordToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typed_name\": \"Wanjiku Mwangi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "const agreement = pm.response.json();",
+                  "pm.test(\"moves to payment\", () => pm.expect(agreement.status).to.eql(\"awaiting_payment\"));",
+                  "pm.test(\"fully signed\", () => pm.expect(agreement.fully_signed).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The renter downloads the PDF",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/agreements/{{agreementId}}/pdf",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"is a PDF\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\"));",
+                  "pm.test(\"starts with the PDF marker\", () => pm.expect(pm.response.text().startsWith(\"%PDF-\")).to.be.true);",
+                  "pm.test(\"named after the agreement\", () => pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(pm.collectionVariables.get(\"agreementNumber\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Both sides are notified",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/me/notifications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"told the agreement is signed\", () => pm.expect(pm.response.json().items.map((n) => n.kind)).to.include(\"agreement_signed\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "13. The renter cancels",
+      "item": [
+        {
+          "name": "Preview the cancellation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/agreements/{{agreementId}}/cancellation",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "const terms = pm.response.json();",
+                  "pm.test(\"moderate policy, more than 7 days out, full refund\", () => pm.expect([terms.policy, terms.refund_percent]).to.eql([\"moderate\", 100]));",
+                  "pm.test(\"first payment is rent plus service charge\", () => pm.expect(terms.first_payment).to.eql(\"48000.00\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A reason is required",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/agreements/{{agreementId}}/cancel",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 422\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The renter cancels",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/agreements/{{agreementId}}/cancel",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{renterToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"I found a place closer to work.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();",
+                  "pm.test(\"cancelled\", () => pm.expect(result.agreement.status).to.eql(\"cancelled\"));",
+                  "pm.test(\"refund follows the stored policy\", () => pm.expect(result.cancellation.refund_amount).to.eql(\"48000.00\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The unit is free again",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/listings/{{propertyId}}/quote?unit_id={{unitId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"available\", () => pm.expect(pm.response.json().available).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A cancelled agreement cannot be signed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/agreements/{{agreementId}}/sign",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{landlordToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typed_name\": \"Wanjiku Mwangi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "14. Sign out",
       "description": "US-04",
       "item": [
         {
@@ -1510,6 +3231,54 @@
     },
     {
       "key": "propertyId",
+      "value": ""
+    },
+    {
+      "key": "renterEmail",
+      "value": ""
+    },
+    {
+      "key": "renterPhone",
+      "value": ""
+    },
+    {
+      "key": "renterMsisdn",
+      "value": ""
+    },
+    {
+      "key": "renterToken",
+      "value": ""
+    },
+    {
+      "key": "renterRefresh",
+      "value": ""
+    },
+    {
+      "key": "unitId",
+      "value": ""
+    },
+    {
+      "key": "startDate",
+      "value": ""
+    },
+    {
+      "key": "endDate",
+      "value": ""
+    },
+    {
+      "key": "requestId",
+      "value": ""
+    },
+    {
+      "key": "agreementId",
+      "value": ""
+    },
+    {
+      "key": "agreementNumber",
+      "value": ""
+    },
+    {
+      "key": "conversationId",
       "value": ""
     }
   ]

@@ -1,18 +1,26 @@
 # Postman collection
 
-`TrustBridge254.postman_collection.json` walks through the Gate 2 flow with 41 requests and checks
-each response:
+`TrustBridge254.postman_collection.json` walks through the Gate 3 flow with 86 requests and 178
+checks:
 
 1. A landlord registers, confirms email and phone, and signs in.
 2. The landlord uploads identity documents, and an administrator approves them.
 3. The landlord lists a property with units and a photo, then sends it for review.
 4. The administrator publishes it.
 5. A visitor finds it in search and opens its page.
-6. The landlord signs out, and the old tokens stop working.
+6. A renter signs up, confirms their contact details and has their identity approved.
+7. The renter applies for a unit, and the two exchange messages. A phone number in a message is
+   hidden until there is an agreement.
+8. The owner approves and drafts the agreement, which holds the unit. Both sign, and the renter
+   downloads the PDF.
+9. The renter cancels under the agreement's policy, and the unit is free again.
+10. The landlord signs out, and the old tokens stop working.
 
 It also checks the refusals along the way: a duplicate account, an `admin` sign-up, sign-in before
-verification, a wrong password, duplicate unit codes, a submission with no photo, and a landlord
-opening an admin queue.
+verification, a wrong password, duplicate unit codes, a submission with no photo, a landlord
+opening an admin queue, an unverified renter applying, an owner applying to their own property, a
+second pending application, applying for a held unit, a wrong typed name, signing twice, and
+signing a cancelled agreement.
 
 ## Run it
 
