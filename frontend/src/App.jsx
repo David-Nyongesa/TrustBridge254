@@ -36,6 +36,7 @@ import { loadCurrentUser, selectAuthStatus } from "./store/authSlice";
 
 const AgreementPage = lazy(() => import("./pages/account/AgreementPage"));
 const ApplyPage = lazy(() => import("./pages/account/ApplyPage"));
+const MessagesPage = lazy(() => import("./pages/account/MessagesPage"));
 const RentalsPage = lazy(() => import("./pages/account/RentalsPage"));
 const RequestPage = lazy(() => import("./pages/account/RequestPage"));
 const RequestsPage = lazy(() => import("./pages/owner/RequestsPage"));
@@ -98,6 +99,8 @@ export default function App() {
               </Route>
               <Route element={<RequirePermission anyOf={["can_rent", ...OWNER_PERMISSIONS]} />}>
                 <Route path="account/rentals/agreements/:id" element={<AgreementPage />} />
+                <Route path="account/messages" element={<MessagesPage />} />
+                <Route path="account/messages/:id" element={<MessagesPage />} />
               </Route>
               <Route element={<RequirePermission anyOf={OWNER_PERMISSIONS} />}>
                 <Route path="account/listings" element={<MyListingsPage />} />

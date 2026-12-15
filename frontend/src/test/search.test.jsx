@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { mockApi, renderAt } from "./helpers";
+import { mockApi, renderAt, signIn, userWith } from "./helpers";
 
 vi.mock("../components/maps/ResultsMap", () => ({
   default: ({ listings, onSelect }) => (
@@ -335,6 +335,39 @@ describe("listing page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Share" }));
     expect(await screen.findByText("Link copied.")).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith("http://localhost:3000/listings/5");
+  });
+
+  it("sends a first message to the owner, or asks a visitor to sign in", async () => {
+    mockApi({ "GET /api/listings/5": { body: PROPERTY_DETAIL } });
+    renderAt("/listings/5");
+    await userEvent.click(await screen.findByRole("button", { name: "Message the owner" }));
+    expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
+  });
+
+  it("opens the thread after a signed-in renter writes to the owner", async () => {
+    const calls = signIn(userWith({ permissions: ["can_rent"] }), {
+      "GET /api/listings/5": { body: PROPERTY_DETAIL },
+      "POST /api/conversations": { status: 201, body: { id: 7 } },
+      "GET /api/conversations?page=1": { body: { items: [], page: 1, pages: 1, total: 0 } },
+      "GET /api/conversations/7?page=1": { status: 403, body: { error: { message: "x" } } },
+    });
+    renderAt("/listings/5");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Message the owner" }));
+    const dialog = screen.getByRole("dialog", { name: "Message the owner" });
+    const send = within(dialog).getByRole("button", { name: "Send message" });
+    expect(send).toBeDisabled();
+    await userEvent.type(
+      within(dialog).getByRole("textbox", { name: "Your message" }),
+      "Is it still free?",
+    );
+    await userEvent.click(send);
+
+    expect(await screen.findByText("This conversation is not yours")).toBeInTheDocument();
+    expect(calls.find((c) => c.method === "POST").body).toEqual({
+      listing_id: 5,
+      body: "Is it still free?",
+    });
   });
 
   it("prices a vehicle hire from dates picked around bookings", async () => {

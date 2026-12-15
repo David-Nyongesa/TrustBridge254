@@ -18,7 +18,8 @@ permission flags; the API checks those flags, never the role name.
 ✓ allowed · — refused with `403` · **own** allowed only for the listing's owner, or for the agent
 the landlord assigned to that property. On a rental request or an agreement, **own** means the renter
 who made it, or the owner or assigned agent of the listing it concerns. Only the owner and the
-renter can sign. Requests without a valid token get `401`.
+renter can sign. On a conversation, **own** means the enquiring renter, the listing's owner, or
+its assigned agent. Requests without a valid token get `401`.
 
 | Method | Endpoint | Admin | Landlord | Vehicle owner | Agent | Renter |
 | --- | --- | :-: | :-: | :-: | :-: | :-: |
@@ -69,6 +70,12 @@ renter can sign. Requests without a valid token get `401`.
 | POST | `/api/agreements/{agreement_id}/notice` | — | own | own | — | own |
 | GET | `/api/agreements/{agreement_id}/cancellation` | — | own | own | — | own |
 | POST | `/api/agreements/{agreement_id}/cancel` | — | own | own | — | own |
+| POST | `/api/conversations` | — | ✓ | ✓ | — | ✓ |
+| GET | `/api/conversations` | — | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/conversations/unread-count` | — | ✓ | ✓ | ✓ | ✓ |
+| GET | `/api/conversations/{conversation_id}` | — | own | own | own | own |
+| POST | `/api/conversations/{conversation_id}/messages` | — | own | own | own | own |
+| POST | `/api/conversations/{conversation_id}/read` | — | own | own | own | own |
 | GET | `/api/admin/users` | ✓ | — | — | — | — |
 | POST | `/api/admin/users/{id}/suspend` | ✓ | — | — | — | — |
 | POST | `/api/admin/users/{id}/reinstate` | ✓ | — | — | — | — |

@@ -193,6 +193,7 @@ describe("account", () => {
     expect(labels).toEqual([
       "Overview",
       "My rentals",
+      "Messages",
       "Verify identity",
       "Profile",
       "Browse rentals",

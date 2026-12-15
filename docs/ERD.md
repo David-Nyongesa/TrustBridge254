@@ -1,6 +1,6 @@
 # TrustBridge254 — database (ERD)
 
-24 tables, matching the SQLAlchemy models in `backend/app/models`. Update this file in the same pull request as any model change.
+26 tables, matching the SQLAlchemy models in `backend/app/models`. Update this file in the same pull request as any model change.
 
 Key rules enforced by PostgreSQL:
 
@@ -9,6 +9,7 @@ Key rules enforced by PostgreSQL:
 - `invoices`: one rent invoice per agreement per period; `amount_paid` never exceeds `total`.
 - `rental_requests`: one pending request per renter per unit or vehicle. A self-drive hire carries the driver's licence expiry and birth date so the API can check the licence and the vehicle's minimum age.
 - `agreements`: cannot be active until both parties have signed. The agreed wording is stored in `terms` when the agreement is drafted, so later changes to a listing never alter a signed agreement.
+- `conversations`: one thread per listing and enquirer (`uq_conversations_listing_renter`). Message text is stored as typed; phone numbers and emails are hidden when it is shown, until the two people have an agreement.
 - `ledger_entries`: each line is a debit or a credit, never both.
 - `listings.latitude` and `listings.longitude` are optional and set together; the API accepts only points inside Kenya.
 - `revoked_tokens`: a signed-out token's ID is stored until the token would have expired; raising `users.session_version` ends every session of that user at once.
@@ -18,6 +19,11 @@ erDiagram
   RENTAL_REQUESTS ||--o{ AGREEMENTS : "request_id"
   UNITS ||--o{ AGREEMENTS : "unit_id"
   LISTINGS ||--o{ AGREEMENTS : "listing_id"
+  USERS ||--o{ CONVERSATIONS : "renter_id"
+  USERS ||--o{ CONVERSATIONS : "owner_id"
+  USERS ||--o{ MESSAGES : "sender_id"
+  LISTINGS ||--o{ CONVERSATIONS : "listing_id"
+  CONVERSATIONS ||--o{ MESSAGES : "conversation_id"
   USERS ||--o{ AGREEMENTS : "renter_id"
   USERS ||--o{ AGREEMENTS : "owner_id"
   USERS ||--o{ AUDIT_LOGS : "actor_id"
@@ -148,6 +154,20 @@ erDiagram
     string checkout_request_id
     string mpesa_receipt
     integer payment_id FK
+  }
+  CONVERSATIONS {
+    integer id PK
+    integer listing_id FK
+    integer renter_id FK
+    integer owner_id FK
+    timestamptz last_message_at
+  }
+  MESSAGES {
+    integer id PK
+    integer conversation_id FK
+    integer sender_id FK
+    text body
+    timestamptz read_at
   }
   NOTIFICATIONS {
     integer id PK

@@ -9,6 +9,7 @@ from app.models.billing import (
     Rate,
 )
 from app.models.listings import County, Listing, ListingPhoto, Unit, Vehicle
+from app.models.messaging import Conversation, Message
 from app.models.operations import AuditLog, Notification, Ticket, TicketUpdate
 from app.models.rentals import Agreement, AvailabilityBlock, Handover, RentalRequest
 from app.models.user import (
@@ -30,6 +31,7 @@ __all__ = [
     "Agreement",
     "AuditLog",
     "AvailabilityBlock",
+    "Conversation",
     "County",
     "Handover",
     "IdentityCheck",
@@ -39,6 +41,7 @@ __all__ = [
     "LedgerEntry",
     "Listing",
     "ListingPhoto",
+    "Message",
     "MpesaCallback",
     "Notification",
     "Payment",

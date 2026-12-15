@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from app.extensions import db
-from app.models import Agreement, IdentityCheck, ListingPhoto, RentalRequest
+from app.models import Agreement, Conversation, IdentityCheck, ListingPhoto, RentalRequest
 from tests.conftest import bearer
 
 DOC = Path(__file__).resolve().parents[2] / "docs" / "permissions.md"
@@ -125,8 +125,22 @@ def world(
             due_day=5,
         ),
     }
+
+    def conversation_on(listing, renter_user):
+        row = Conversation(
+            listing_id=listing.id, renter_id=renter_user.id, owner_id=listing.owner_id
+        )
+        db.session.add(row)
+        db.session.flush()
+        return row.id
+
+    conversations = {
+        "property": conversation_on(property_listing, renter),
+        "car": conversation_on(car_listing, renter),
+    }
     db.session.commit()
     return {
+        "conversations": conversations,
         "agreements": agreements,
         "requests": requests,
         "users": dict(
@@ -152,6 +166,9 @@ def request_id_for(endpoint, role, world):
 
 
 def url_for(endpoint, role, world):
+    if endpoint.startswith("/api/conversations/"):
+        key = "car" if role == "vehicle_owner" else "property"
+        return endpoint.replace("{conversation_id}", str(world["conversations"][key]))
     if endpoint.startswith("/api/agreements/"):
         if endpoint.endswith("/confirm"):  # only the renter confirms, so use a deal they rent
             key = {"landlord": "landlord_hire", "vehicle_owner": "owner_tenancy"}.get(
