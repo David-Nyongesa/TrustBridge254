@@ -57,7 +57,7 @@ function RequestCard({ item }) {
       {item.status === "pending" && item.expires_at && (
         <p className="flex items-center gap-2 text-sm text-muted">
           <Hourglass size={16} aria-hidden="true" />
-          The owner has until {formatRelative(item.expires_at)}
+          Expires {formatRelative(item.expires_at)} if the owner does not answer
         </p>
       )}
     </Link>

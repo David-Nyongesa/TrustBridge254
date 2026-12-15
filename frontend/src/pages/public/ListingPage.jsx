@@ -15,6 +15,8 @@ import {
   Users,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
+
+import ContactOwner from "../../components/messages/ContactOwner";
 import { Link, useParams } from "react-router-dom";
 
 import AvailabilityCalendar from "../../components/listings/AvailabilityCalendar";
@@ -416,6 +418,7 @@ export default function ListingPage() {
               />
             )}
             <ApplyButton item={item} unit={chosenUnit} dates={dates} driver={driver} />
+            <ContactOwner listing={item} />
             <p className="flex items-start gap-2 text-sm text-muted">
               <ShieldCheck size={18} className="mt-0.5 flex-none text-ok-ink" aria-hidden="true" />
               Every fee is shown here. Nothing is charged until you and the owner both sign.

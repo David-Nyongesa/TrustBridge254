@@ -7,6 +7,7 @@ import {
   Heart,
   Inbox,
   KeyRound,
+  MessageSquare,
   LayoutDashboard,
   ScanFace,
   ShieldCheck,
@@ -58,6 +59,13 @@ const ACCOUNT_LINKS = [
   { to: "/owner/requests", label: "Requests", icon: Inbox, permission: "can_list_vehicles" },
   { to: "/owner/requests", label: "Requests", icon: Inbox, permission: "can_manage_for_landlords" },
   { to: "/account/rentals", label: "My rentals", icon: KeyRound, permission: "can_rent" },
+  { to: "/account/messages", label: "Messages", icon: MessageSquare, permission: "can_rent" },
+  {
+    to: "/account/messages",
+    label: "Messages",
+    icon: MessageSquare,
+    permission: "can_manage_for_landlords",
+  },
   {
     to: "/account/identity",
     label: "Verify identity",

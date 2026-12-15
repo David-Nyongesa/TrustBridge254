@@ -405,13 +405,19 @@ export function isolate(node) {
 
 export function Modal({ open, onClose, label, className = "", children }) {
   const panel = useRef(null);
+  // Callers often pass an inline function. Reading it through a ref keeps the effect below from
+  // restarting on every render, which would pull focus out of the field being typed in.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
 
   useEffect(() => {
     if (!open) return undefined;
     const previous = document.activeElement;
     const restore = isolate(panel.current);
     const onKey = (event) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") close.current();
     };
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
@@ -422,7 +428,7 @@ export function Modal({ open, onClose, label, className = "", children }) {
       document.body.style.overflow = "";
       previous?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return createPortal(
