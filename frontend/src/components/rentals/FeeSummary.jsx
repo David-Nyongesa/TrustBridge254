@@ -14,6 +14,7 @@ function Row({ label, value, strong = false }) {
   );
 }
 
+/** Every amount the renter will be asked for, straight from the quote endpoint. */
 export default function FeeSummary({ quote, loading, error, totalLabel = "To pay when you sign" }) {
   if (error) return <Alert tone="error">{error.details?.end_date || error.message}</Alert>;
   if (loading && !quote) {

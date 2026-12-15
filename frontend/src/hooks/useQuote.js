@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { api } from "../api/client";
 
+/** Price for a unit or a vehicle hire. Stays idle until `ready` says the details are complete. */
 export default function useQuote(listingId, params, ready) {
   const [state, setState] = useState({ quote: null, error: null, loading: false });
   const query = new URLSearchParams(
