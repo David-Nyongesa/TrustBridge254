@@ -16,8 +16,9 @@ permission flags; the API checks those flags, never the role name.
 ## Endpoints
 
 ✓ allowed · — refused with `403` · **own** allowed only for the listing's owner, or for the agent
-the landlord assigned to that property. On a rental request, **own** means the renter who made it,
-or the owner or assigned agent of the listing it was sent to. Requests without a valid token get `401`.
+the landlord assigned to that property. On a rental request or an agreement, **own** means the renter
+who made it, or the owner or assigned agent of the listing it concerns. Only the owner and the
+renter can sign. Requests without a valid token get `401`.
 
 | Method | Endpoint | Admin | Landlord | Vehicle owner | Agent | Renter |
 | --- | --- | :-: | :-: | :-: | :-: | :-: |
@@ -55,6 +56,19 @@ or the owner or assigned agent of the listing it was sent to. Requests without a
 | POST | `/api/rental-requests/{request_id}/approve` | — | own | own | own | — |
 | POST | `/api/rental-requests/{request_id}/reject` | — | own | own | own | — |
 | POST | `/api/rental-requests/{request_id}/withdraw` | — | own | own | — | own |
+| POST | `/api/rental-requests/{request_id}/agreement` | — | own | own | own | — |
+| GET | `/api/me/agreements` | — | ✓ | ✓ | — | ✓ |
+| GET | `/api/owner/agreements` | — | ✓ | ✓ | ✓ | — |
+| GET | `/api/agreements/{agreement_id}` | — | own | own | own | own |
+| GET | `/api/agreements/{agreement_id}/pdf` | — | own | own | own | own |
+| POST | `/api/agreements/{agreement_id}/sign` | — | own | own | — | own |
+| POST | `/api/uploads/handover-photo` | — | ✓ | ✓ | ✓ | — |
+| GET | `/api/agreements/{agreement_id}/handovers` | — | own | own | own | own |
+| POST | `/api/agreements/{agreement_id}/handovers` | — | own | own | own | — |
+| POST | `/api/agreements/{agreement_id}/handovers/{stage}/confirm` | — | own | own | — | own |
+| POST | `/api/agreements/{agreement_id}/notice` | — | own | own | — | own |
+| GET | `/api/agreements/{agreement_id}/cancellation` | — | own | own | — | own |
+| POST | `/api/agreements/{agreement_id}/cancel` | — | own | own | — | own |
 | GET | `/api/admin/users` | ✓ | — | — | — | — |
 | POST | `/api/admin/users/{id}/suspend` | ✓ | — | — | — | — |
 | POST | `/api/admin/users/{id}/reinstate` | ✓ | — | — | — | — |
@@ -66,6 +80,6 @@ or the owner or assigned agent of the listing it was sent to. Requests without a
 | POST | `/api/admin/listings/{id}/reject` | ✓ | — | — | — | — |
 
 Registration, sign-in, search (`GET /api/listings`, `GET /api/listings/{id}`,
-`GET /api/listings/{id}/availability`) and `GET /api/counties` need no account.
+`GET /api/listings/{id}/availability`, `GET /api/listings/{id}/quote`) and `GET /api/counties` need no account.
 
 `backend/tests/test_permission_matrix.py` reads this table and checks every row against the API.

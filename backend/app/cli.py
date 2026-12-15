@@ -46,3 +46,23 @@ def expire_stale_records():
 
     click.echo(f"{rentals.expire_stale()} request(s) expired.")
     click.echo(f"{agreements.expire_unsigned()} agreement(s) expired.")
+
+
+@click.command("activate-agreement")
+@click.argument("number")
+@with_appcontext
+def activate_agreement(number):
+    from flask import current_app
+
+    from app.models import Agreement
+
+    if not current_app.config["DEV_OUTBOX"]:
+        raise click.ClickException("Only available with DEV_OUTBOX=1 (local testing).")
+    agreement = db.session.scalar(select(Agreement).where(Agreement.number == number))
+    if agreement is None or agreement.status != "awaiting_payment":
+        raise click.ClickException("No signed agreement awaiting payment has that number.")
+    agreement.status = "active"
+    if agreement.unit is not None:
+        agreement.unit.status = "occupied"
+    db.session.commit()
+    click.echo(f"{number} is now active.")

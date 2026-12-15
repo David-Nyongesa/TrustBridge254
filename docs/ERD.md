@@ -8,7 +8,7 @@ Key rules enforced by PostgreSQL:
 - `payments.mpesa_receipt` and `payments.checkout_request_id` are unique; `mpesa_callbacks` stores each STK and C2B callback once.
 - `invoices`: one rent invoice per agreement per period; `amount_paid` never exceeds `total`.
 - `rental_requests`: one pending request per renter per unit or vehicle. A self-drive hire carries the driver's licence expiry and birth date so the API can check the licence and the vehicle's minimum age.
-- `agreements`: cannot be active until both parties have signed.
+- `agreements`: cannot be active until both parties have signed. The agreed wording is stored in `terms` when the agreement is drafted, so later changes to a listing never alter a signed agreement.
 - `ledger_entries`: each line is a debit or a credit, never both.
 - `listings.latitude` and `listings.longitude` are optional and set together; the API accepts only points inside Kenya.
 - `revoked_tokens`: a signed-out token's ID is stored until the token would have expired; raising `users.session_version` ends every session of that user at once.

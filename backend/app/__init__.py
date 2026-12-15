@@ -5,7 +5,7 @@ from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app import dev
-from app.cli import create_admin, expire_stale_records
+from app.cli import activate_agreement, create_admin, expire_stale_records
 from app.config import Config
 from app.errors import register_error_handlers
 from app.extensions import api, cors, db, jwt, limiter, migrate
@@ -43,4 +43,5 @@ def create_app(config_class=Config):
     register_error_handlers(app)
     app.cli.add_command(create_admin)
     app.cli.add_command(expire_stale_records)
+    app.cli.add_command(activate_agreement)
     return app
