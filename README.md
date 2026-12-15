@@ -6,7 +6,7 @@ fee before they commit.
 
 ## Features
 
-Version 0.2.0 covers accounts and listings:
+Version 0.3.0 adds renting, on top of accounts and listings:
 
 - **Accounts.** Renters, landlords, vehicle owners and agents sign up with privacy consent. They confirm their email by link and their phone by SMS code.
 - **Sign-in.** Sign-in takes a password plus a one-time code. Sessions renew quietly. A password reset signs the account out on every device.
@@ -17,9 +17,13 @@ Version 0.2.0 covers accounts and listings:
 - **Search.** Results update as visitors type and filter by county, town, price and bedrooms, in a grid, a list or on a map with price pins.
 - **Listing pages.** A photo gallery, the full fee breakdown for each unit, a map with directions, and for vehicles a date picker that prices the hire around existing bookings.
 - **Shortlist.** Visitors save listings on their device and compare them side by side.
+- **Requests.** A verified renter applies for a unit or books a vehicle, and the full price is shown first. Owners approve or decline with a reason, and an unanswered vehicle booking expires after 24 hours.
+- **Agreements.** The owner drafts an agreement and the unit or vehicle is held for those dates. Both sides sign by typing their name, and a PDF copy is saved. An agreement nobody finishes signing lapses after 72 hours.
+- **Handovers and notice.** Move-in, move-out, pick-up and return records are confirmed by the renter. Notice on a tenancy follows the agreement's notice period, and cancelling follows its stored policy.
+- **Messages.** Renters and owners write to each other from a listing. Phone numbers and email addresses typed in a message stay hidden until the two have an agreement.
 - **Web app.** Light and dark themes, a command palette (Ctrl K or ⌘K) that also finds listings, in-app notifications, and a tab bar on phones.
 
-Next releases add rental requests and agreements, M-Pesa payments, and compliance reporting.
+Next releases add M-Pesa payments, payouts, and compliance reporting.
 
 ## Tech stack
 
