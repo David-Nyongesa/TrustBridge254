@@ -28,6 +28,7 @@ def thread(client, user, conversation_id, page=1):
 def conversation(client, renter, property_listing):
     return start(client, renter, property_listing).json
 
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -117,6 +118,7 @@ def test_an_agent_cannot_start_a_conversation_and_visitors_must_sign_in(
 ):
     assert start(client, agent, property_listing).status_code == 403
     assert client.post("/api/conversations", json={}).status_code == 401
+
 
 def test_the_owner_replies_and_unread_counts_follow_each_side(
     client, renter, landlord, conversation
@@ -214,6 +216,7 @@ def test_strangers_cannot_read_or_write(client, vehicle_owner, agent, conversati
         )
     assert thread(client, vehicle_owner, 99999).status_code == 404
     assert client.get("/api/conversations", headers=bearer(vehicle_owner)).json["total"] == 0
+
 
 def test_contact_details_are_hidden_until_there_is_an_agreement(
     client, verified_renter, landlord, property_listing

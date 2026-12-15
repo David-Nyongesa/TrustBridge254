@@ -374,6 +374,7 @@ def test_signing_survives_a_failing_archive(
     assert body["status"] == "awaiting_payment"
     assert db.session.get(Agreement, tenancy["id"]).pdf_url is None
 
+
 def pdf_text(response):
     return "\n".join(page.extract_text() for page in PdfReader(BytesIO(response.data)).pages)
 
