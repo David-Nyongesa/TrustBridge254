@@ -17,7 +17,6 @@ from app.schemas.fields import KenyanPhone, Password
 @click.password_option(help="At least 8 characters with a letter and a number.")
 @with_appcontext
 def create_admin(name, email, phone, password):
-    """Create an administrator. Administrators cannot sign up through the API."""
     try:
         phone = KenyanPhone().deserialize(phone)
         Password().deserialize(password)
@@ -38,3 +37,11 @@ def create_admin(name, email, phone, password):
     db.session.add(admin)
     db.session.commit()
     click.echo(f"Administrator {email} created.")
+
+
+@click.command("expire-requests")
+@with_appcontext
+def expire_requests():
+    from app.services.rentals import expire_stale
+
+    click.echo(f"{expire_stale()} request(s) expired.")
