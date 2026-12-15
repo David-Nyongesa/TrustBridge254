@@ -49,6 +49,8 @@ class RentalRequest(TimestampMixin, db.Model):
     occupants = db.Column(db.SmallInteger)
     with_driver = db.Column(db.Boolean, nullable=False, server_default=db.false())
     licence_url = db.Column(db.String(500))
+    licence_expires_on = db.Column(db.Date)
+    driver_birth_date = db.Column(db.Date)
     message = db.Column(db.Text)
     quoted_total = db.Column(Money)
     status = db.Column(db.String(10), nullable=False, server_default="pending", index=True)

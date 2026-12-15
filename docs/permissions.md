@@ -16,7 +16,8 @@ permission flags; the API checks those flags, never the role name.
 ## Endpoints
 
 ✓ allowed · — refused with `403` · **own** allowed only for the listing's owner, or for the agent
-the landlord assigned to that property. Requests without a valid token get `401`.
+the landlord assigned to that property. On a rental request, **own** means the renter who made it,
+or the owner or assigned agent of the listing it was sent to. Requests without a valid token get `401`.
 
 | Method | Endpoint | Admin | Landlord | Vehicle owner | Agent | Renter |
 | --- | --- | :-: | :-: | :-: | :-: | :-: |
@@ -46,6 +47,14 @@ the landlord assigned to that property. Requests without a valid token get `401`
 | POST | `/api/listings/{id}/pause` | — | own | own | own | — |
 | POST | `/api/listings/{id}/resume` | — | own | own | own | — |
 | POST | `/api/listings/{id}/archive` | — | own | own | own | — |
+| POST | `/api/uploads/licence` | — | ✓ | ✓ | — | ✓ |
+| POST | `/api/rental-requests` | — | ✓ | ✓ | — | ✓ |
+| GET | `/api/me/rental-requests` | — | ✓ | ✓ | — | ✓ |
+| GET | `/api/owner/rental-requests` | — | ✓ | ✓ | ✓ | — |
+| GET | `/api/rental-requests/{request_id}` | — | own | own | own | own |
+| POST | `/api/rental-requests/{request_id}/approve` | — | own | own | own | — |
+| POST | `/api/rental-requests/{request_id}/reject` | — | own | own | own | — |
+| POST | `/api/rental-requests/{request_id}/withdraw` | — | own | own | — | own |
 | GET | `/api/admin/users` | ✓ | — | — | — | — |
 | POST | `/api/admin/users/{id}/suspend` | ✓ | — | — | — | — |
 | POST | `/api/admin/users/{id}/reinstate` | ✓ | — | — | — | — |

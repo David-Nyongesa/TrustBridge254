@@ -7,7 +7,7 @@ Key rules enforced by PostgreSQL:
 - `availability_blocks`: two active holds on the same vehicle or unit can never overlap (exclusion constraints `no_double_booking_vehicle` and `no_double_booking_unit`).
 - `payments.mpesa_receipt` and `payments.checkout_request_id` are unique; `mpesa_callbacks` stores each STK and C2B callback once.
 - `invoices`: one rent invoice per agreement per period; `amount_paid` never exceeds `total`.
-- `rental_requests`: one pending request per renter per unit or vehicle.
+- `rental_requests`: one pending request per renter per unit or vehicle. A self-drive hire carries the driver's licence expiry and birth date so the API can check the licence and the vehicle's minimum age.
 - `agreements`: cannot be active until both parties have signed.
 - `ledger_entries`: each line is a debit or a credit, never both.
 - `listings.latitude` and `listings.longitude` are optional and set together; the API accepts only points inside Kenya.
@@ -190,6 +190,8 @@ erDiagram
     integer listing_id FK
     integer unit_id FK
     integer renter_id FK
+    date licence_expires_on
+    date driver_birth_date
     string status
     integer decided_by FK
   }

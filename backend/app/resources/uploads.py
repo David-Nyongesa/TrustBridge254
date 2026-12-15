@@ -17,3 +17,16 @@ def upload_insurance(files):
     return storage.upload(
         files["file"], f"insurance/{current_user.id}", allowed=storage.DOCUMENT_TYPES
     )
+
+
+@blp.route("/licence", methods=["POST"])
+@permission_required("can_rent")
+@blp.arguments(DocumentUploadSchema, location="files")
+@blp.response(201, UploadedSchema)
+def upload_licence(files):
+    return storage.upload(
+        files["file"],
+        f"licences/{current_user.id}",
+        allowed=storage.DOCUMENT_TYPES,
+        private=True,
+    )

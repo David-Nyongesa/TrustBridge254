@@ -1,10 +1,11 @@
 import re
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 from app.extensions import db
-from app.models import IdentityCheck, ListingPhoto
+from app.models import IdentityCheck, ListingPhoto, RentalRequest
 from tests.conftest import bearer
 
 DOC = Path(__file__).resolve().parents[2] / "docs" / "permissions.md"
@@ -37,8 +38,36 @@ def world(
         user_id=renter.id, id_front_url="https://f", id_back_url="https://b", selfie_url="https://s"
     )
     db.session.add(check)
+    db.session.flush()
+    start = datetime.now(UTC) + timedelta(days=3)
+
+    def request_on(listing, renter_user, **fields):
+        row = RentalRequest(
+            kind=fields.pop("kind", "tenancy"),
+            listing_id=listing.id,
+            renter_id=renter_user.id,
+            start_at=start,
+            **fields,
+        )
+        db.session.add(row)
+        db.session.flush()
+        return row.id
+
+    requests = {
+        "property": request_on(property_listing, renter, unit_id=property_listing.units[0].id),
+        "car": request_on(
+            car_listing, renter, kind="vehicle_hire", end_at=start + timedelta(days=2)
+        ),
+        "landlord_hire": request_on(
+            car_listing, landlord, kind="vehicle_hire", end_at=start + timedelta(days=5)
+        ),
+        "owner_tenancy": request_on(
+            property_listing, vehicle_owner, unit_id=property_listing.units[1].id
+        ),
+    }
     db.session.commit()
     return {
+        "requests": requests,
         "users": dict(
             admin=admin, landlord=landlord, vehicle_owner=vehicle_owner, agent=agent, renter=renter
         ),
@@ -50,7 +79,19 @@ def world(
     }
 
 
+def request_id_for(endpoint, role, world):
+    requests = world["requests"]
+    if endpoint.endswith("/withdraw"):
+        return requests.get(
+            {"landlord": "landlord_hire", "vehicle_owner": "owner_tenancy"}.get(role),
+            requests["property"],
+        )
+    return requests["car"] if role == "vehicle_owner" else requests["property"]
+
+
 def url_for(endpoint, role, world):
+    if endpoint.startswith("/api/rental-requests/"):
+        return endpoint.replace("{request_id}", str(request_id_for(endpoint, role, world)))
     if endpoint.startswith("/api/admin/users/"):
         ids = {"id": world["users"]["renter"].id}
     elif endpoint.startswith("/api/admin/identity-checks/"):
@@ -75,6 +116,7 @@ def test_the_table_lists_every_protected_route(app):
     for rule in app.url_map.iter_rules():
         path = re.sub(r"<(?:\w+:)?(\w+)>", r"{\1}", rule.rule).replace("{listing_id}", "{id}")
         path = re.sub(r"\{(user_id|check_id)\}", "{id}", path)
+        path = path.replace("{request_id}", "{request_id}")
         if not path.startswith("/api/") or path.startswith(public):
             continue
         for method in rule.methods - {"HEAD", "OPTIONS"}:
