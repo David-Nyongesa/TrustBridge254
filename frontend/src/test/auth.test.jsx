@@ -190,7 +190,13 @@ describe("account", () => {
 
     const nav = await screen.findByRole("navigation", { name: "Account" });
     const labels = [...nav.querySelectorAll("a")].map((a) => a.textContent);
-    expect(labels).toEqual(["Overview", "Verify identity", "Profile", "Browse rentals"]);
+    expect(labels).toEqual([
+      "Overview",
+      "My rentals",
+      "Verify identity",
+      "Profile",
+      "Browse rentals",
+    ]);
     expect(within(screen.getByRole("complementary")).getByText("Renter")).toBeInTheDocument();
   });
 

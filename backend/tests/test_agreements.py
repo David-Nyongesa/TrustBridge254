@@ -247,6 +247,15 @@ def test_the_wording_is_frozen_when_the_agreement_is_drafted(
     assert ["Monthly rent", "KES 45,000"] in body["terms"]["figures"]
 
 
+def test_a_request_points_to_its_agreement(client, verified_renter, approved_tenancy, tenancy):
+    body = client.get(f"/api/rental-requests/{approved_tenancy}", headers=bearer(verified_renter))
+
+    assert body.json["agreement_id"] == tenancy["id"]
+
+
+# --- reading -------------------------------------------------------------------------------
+
+
 def test_each_side_sees_the_other_sides_contact_details_and_nobody_else_sees_the_agreement(
     client, verified_renter, landlord, agent, vehicle_owner, property_listing, tenancy
 ):
@@ -398,6 +407,9 @@ def test_the_pdf_is_private_to_the_parties(client, vehicle_owner, tenancy):
         == 403
     )
     assert client.get(f"/api/agreements/{tenancy['id']}/pdf").status_code == 401
+
+
+# --- expiry --------------------------------------------------------------------------------
 
 
 def backdate(agreement_id, hours):

@@ -290,8 +290,14 @@ describe("listing page", () => {
     expect(price.getByText("KES 32,500.00")).toBeInTheDocument();
     expect(price.getByText("KES 62,500.00")).toBeInTheDocument();
 
+    expect(price.getByRole("link", { name: /Apply for unit/ })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/^\/account\/apply\/5\?unit=\d+$/),
+    );
+
     await userEvent.click(screen.getByRole("radio", { name: /Unit B2/ }));
     expect(price.getByText("Unit B2, every month")).toBeInTheDocument();
+    expect(price.getByRole("link", { name: "Apply for unit B2" })).toBeInTheDocument();
     expect(price.getByText("KES 82,500.00")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Show all 5 photos" }));
@@ -354,9 +360,17 @@ describe("listing page", () => {
     const estimate = within(screen.getByRole("complementary", { name: "Price" }));
     expect(estimate.getByText("KES 10,500.00")).toBeInTheDocument();
     expect(estimate.getByText("KES 20,500.00")).toBeInTheDocument();
+    expect(estimate.getByRole("link", { name: "Request these dates" })).toHaveAttribute(
+      "href",
+      "/account/apply/8?start=2026-12-01&end=2026-12-04",
+    );
 
     await userEvent.click(estimate.getByRole("checkbox", { name: /Add a driver/ }));
     expect(estimate.getByText("Driver, 3 days")).toBeInTheDocument();
+    expect(estimate.getByRole("link", { name: "Request these dates" })).toHaveAttribute(
+      "href",
+      "/account/apply/8?start=2026-12-01&end=2026-12-04&driver=1",
+    );
     expect(estimate.getByText("KES 26,500.00")).toBeInTheDocument();
 
     await userEvent.click(await day("Thu 3 Dec"));
