@@ -56,6 +56,7 @@ class RentalRequestSchema(Schema):
     id = fields.Int()
     kind = fields.Str()
     status = fields.Str()
+    agreement_id = fields.Int(allow_none=True)
     listing = fields.Nested(RequestListingSchema)
     unit = fields.Nested(RequestUnitSchema, allow_none=True)
     renter = fields.Nested(RequestPersonSchema)

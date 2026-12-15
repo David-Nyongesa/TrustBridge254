@@ -8,6 +8,7 @@ import {
   Fuel,
   MapPin,
   Navigation,
+  Send,
   ShieldCheck,
   SteeringWheel,
   UserRound,
@@ -232,6 +233,21 @@ function VehiclePrice({ vehicle, dates, driver, onDriver }) {
   );
 }
 
+function ApplyButton({ item, unit, dates, driver }) {
+  const isProperty = item.category === "property";
+  let to = null;
+  if (isProperty && unit) to = `/account/apply/${item.id}?unit=${unit.id}`;
+  if (!isProperty && dates?.end) {
+    to = `/account/apply/${item.id}?start=${dates.start}&end=${dates.end}${driver ? "&driver=1" : ""}`;
+  }
+  if (!to) return null;
+  return (
+    <ButtonLink to={to} variant="gold" size="lg" icon={Send}>
+      {isProperty ? `Apply for unit ${unit.code}` : "Request these dates"}
+    </ButtonLink>
+  );
+}
+
 function Section({ id, title, children }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="flex scroll-mt-24 flex-col gap-4">
@@ -399,6 +415,7 @@ export default function ListingPage() {
                 onDriver={setDriver}
               />
             )}
+            <ApplyButton item={item} unit={chosenUnit} dates={dates} driver={driver} />
             <p className="flex items-start gap-2 text-sm text-muted">
               <ShieldCheck size={18} className="mt-0.5 flex-none text-ok-ink" aria-hidden="true" />
               Every fee is shown here. Nothing is charged until you and the owner both sign.

@@ -51,3 +51,34 @@ export const UNIT_STATUS = {
   occupied: { label: "Occupied", tone: "royal" },
   unavailable: { label: "Unavailable", tone: "muted" },
 };
+
+export const REQUEST_STATUS = {
+  pending: { label: "Waiting for the owner", tone: "gold" },
+  approved: { label: "Approved", tone: "ok" },
+  rejected: { label: "Declined", tone: "danger" },
+  withdrawn: { label: "Withdrawn", tone: "muted" },
+  expired: { label: "Expired", tone: "muted" },
+};
+
+export const AGREEMENT_STATUS = {
+  awaiting_signature: { label: "Awaiting signatures", tone: "gold" },
+  awaiting_payment: { label: "Awaiting payment", tone: "royal" },
+  active: { label: "Active", tone: "ok" },
+  notice_given: { label: "Notice given", tone: "gold" },
+  ended: { label: "Ended", tone: "muted" },
+  cancelled: { label: "Cancelled", tone: "danger" },
+  expired: { label: "Lapsed", tone: "muted" },
+};
+
+export const HANDOVER_LABELS = {
+  move_in: "Move-in record",
+  move_out: "Move-out record",
+  pickup: "Pick-up checklist",
+  return: "Return checklist",
+};
+
+export const POLICY_LABELS = {
+  flexible: "Flexible",
+  moderate: "Moderate",
+  strict: "Strict",
+};

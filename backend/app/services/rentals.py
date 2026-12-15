@@ -1,3 +1,5 @@
+"""Rental requests: who may ask, what a request costs, when it lapses and how it is decided."""
+
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
@@ -7,7 +9,7 @@ from sqlalchemy.dialects.postgresql import TSTZRANGE
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
-from app.models import AvailabilityBlock, Listing, RentalRequest, Unit
+from app.models import Agreement, AvailabilityBlock, Listing, RentalRequest, Unit
 from app.services.notify import notify
 from app.services.search import NAIROBI, today_in_nairobi
 
@@ -42,6 +44,7 @@ def describe_day(day: date) -> str:
 
 
 def hire_quote(vehicle, days: int, with_driver: bool) -> dict:
+    """Whole weeks at the weekly rate when one is set, the rest by the day, plus the deposit."""
     weeks = days // DAYS_IN_WEEK if vehicle.weekly_rate else 0
     rest = days - weeks * DAYS_IN_WEEK
     lines = []
@@ -79,6 +82,7 @@ def move_in_total(unit: Unit) -> Decimal:
 def is_booked(
     listing_id: int, unit_id: int | None, start_at: datetime, end_at: datetime | None
 ) -> bool:
+    """True when an active hold on the vehicle or unit overlaps the period."""
     window = cast(func.tstzrange(start_at, end_at), TSTZRANGE)
     query = select(AvailabilityBlock.id).where(
         AvailabilityBlock.is_active,
@@ -221,6 +225,7 @@ def _already_pending(renter_id: int, listing_id: int, unit_id: int | None) -> bo
 
 
 def recipients(listing: Listing) -> list:
+    """The owner, and the assigned agent of a property."""
     people = [listing.owner]
     if listing.agent is not None and listing.agent_id != listing.owner_id:
         people.append(listing.agent)
@@ -268,6 +273,7 @@ def create_request(renter, data: dict) -> RentalRequest:
 
 
 def load_for_decision(request_id: int) -> RentalRequest:
+    """Load a request locked for update, so two people cannot decide it at once."""
     expire_stale()
     request = db.session.scalar(
         select(RentalRequest).where(RentalRequest.id == request_id).with_for_update()
@@ -338,6 +344,7 @@ def withdraw(request: RentalRequest) -> RentalRequest:
 
 
 def view(request: RentalRequest) -> dict:
+    """The API shape of a request. The licence file itself is never exposed."""
     listing = request.listing
     cover = next((photo for photo in listing.photos if photo.is_cover), None)
     start, end = (
@@ -347,10 +354,12 @@ def view(request: RentalRequest) -> dict:
     driver_age = (
         age_on(start, request.driver_birth_date) if request.driver_birth_date is not None else None
     )
+    agreement_id = db.session.scalar(select(Agreement.id).where(Agreement.request_id == request.id))
     return {
         "id": request.id,
         "kind": request.kind,
         "status": request.status,
+        "agreement_id": agreement_id,
         "listing": {
             "id": listing.id,
             "category": listing.category,
