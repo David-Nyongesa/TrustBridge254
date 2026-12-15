@@ -391,6 +391,7 @@ describe("the owner's request queue", () => {
 
     expect(await screen.findByRole("navigation", { name: "Requests" })).toBeInTheDocument();
     expect(await screen.findByText("Identity verified")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for you")).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText(/Note to the renter/), "Welcome");
     await userEvent.click(screen.getByRole("button", { name: "Approve request" }));
 

@@ -7,7 +7,9 @@ function Row({ label, value, strong = false }) {
   return (
     <div className="flex items-baseline justify-between gap-4">
       <dt className={strong ? "font-extrabold text-heading" : "text-muted"}>{label}</dt>
-      <dd className={strong ? "text-lg font-extrabold text-heading" : "font-semibold text-ink"}>
+      <dd
+        className={`whitespace-nowrap ${strong ? "text-lg font-extrabold text-heading" : "font-semibold text-ink"}`}
+      >
         {value}
       </dd>
     </div>
@@ -15,7 +17,7 @@ function Row({ label, value, strong = false }) {
 }
 
 /** Every amount the renter will be asked for, straight from the quote endpoint. */
-export default function FeeSummary({ quote, loading, error, totalLabel = "To pay when you sign" }) {
+export default function FeeSummary({ quote, loading, error, totalLabel = "Total" }) {
   if (error) return <Alert tone="error">{error.details?.end_date || error.message}</Alert>;
   if (loading && !quote) {
     return (

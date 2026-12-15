@@ -24,7 +24,7 @@ export function ListingStrip({ listing, children }) {
       </span>
       <div className="min-w-0">
         <p className="truncate text-sm text-muted">{listing.town}</p>
-        <p className="truncate font-extrabold text-heading">{listing.title}</p>
+        <p className="line-clamp-2 font-extrabold text-heading">{listing.title}</p>
         {children}
       </div>
     </div>

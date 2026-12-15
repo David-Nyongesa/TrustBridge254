@@ -139,7 +139,7 @@ export default function Thread({ id, onChanged }) {
   const { conversation } = state;
   const messages = [...older.items, ...state.latest];
   return (
-    <section aria-label="Conversation" className="flex h-full min-h-[28rem] flex-col">
+    <section aria-label="Conversation" className="flex h-full min-h-[28rem] min-w-0 flex-col">
       <header className="flex items-center gap-3 border-b border-line p-4">
         <Link
           to="/account/messages"
@@ -203,9 +203,16 @@ export default function Thread({ id, onChanged }) {
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) send(event);
             }}
-            className="min-h-12 flex-1 resize-none rounded-2xl border border-line bg-surface px-4 py-3 text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+            className="min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-line bg-surface px-4 py-3 text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
           />
-          <Button type="submit" variant="gold" icon={Send} busy={sending} disabled={!body.trim()}>
+          <Button
+            type="submit"
+            variant="gold"
+            icon={Send}
+            busy={sending}
+            disabled={!body.trim()}
+            className="flex-none"
+          >
             Send
           </Button>
         </div>

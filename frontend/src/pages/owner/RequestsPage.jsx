@@ -1,6 +1,6 @@
 import { CalendarDays, CircleCheck, FileText, IdCard, Inbox, ShieldCheck } from "lucide-react";
 import { useCallback, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import DraftAgreement from "../../components/rentals/DraftAgreement";
 import { Detail, ListingStrip } from "../../components/rentals/Detail";
@@ -51,7 +51,7 @@ function Detailed({ id, onChanged }) {
     <Card className="flex flex-col gap-6" aria-label="Request details">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <ListingStrip listing={item.listing} />
-        <StatusPill status={item.status} />
+        <StatusPill status={item.status} perspective="owner" />
       </div>
       <dl className="grid gap-5 sm:grid-cols-2">
         <Detail icon={IdCard} label="Applicant">
@@ -195,12 +195,6 @@ export default function RequestsPage() {
           {selectedId && <Detailed key={selectedId} id={selectedId} onChanged={list.reload} />}
         </div>
       )}
-      <p className="text-sm text-muted">
-        Need to change a listing?{" "}
-        <Link to="/account/listings" className="font-bold text-link underline">
-          Open my listings
-        </Link>
-      </p>
     </div>
   );
 }

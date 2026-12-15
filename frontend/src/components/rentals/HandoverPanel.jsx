@@ -162,7 +162,7 @@ function Row({ agreement, stage, record, canRecord, onRecord, onConfirm, confirm
           )}
           {record.fuel_level_pct != null && <div>Fuel {record.fuel_level_pct}%</div>}
           {Number(record.deductions) > 0 && <div>Deductions {formatKES(record.deductions)}</div>}
-          <div>{record.photo_urls.length} photos</div>
+          {record.photo_urls.length > 0 && <div>{record.photo_urls.length} photos</div>}
           {record.notes && <p className="w-full whitespace-pre-line text-muted">{record.notes}</p>}
         </dl>
       )}

@@ -125,7 +125,7 @@ export default function MessagesPage() {
             />
           </nav>
         </div>
-        <div className={selected ? "" : "hidden lg:block"}>
+        <div className={`min-w-0 ${selected ? "" : "hidden lg:block"}`}>
           {selected ? (
             <Thread key={selected} id={selected} onChanged={refreshList} />
           ) : (
