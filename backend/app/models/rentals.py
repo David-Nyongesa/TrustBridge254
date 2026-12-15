@@ -119,6 +119,7 @@ class Agreement(TimestampMixin, db.Model):
     owner_signed_at = db.Column(db.DateTime(timezone=True))
     renter_signed_name = db.Column(db.String(120))
     renter_signed_at = db.Column(db.DateTime(timezone=True))
+    terms = db.Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     pdf_url = db.Column(db.String(500))
     ended_at = db.Column(db.DateTime(timezone=True))
     end_reason = db.Column(db.Text)

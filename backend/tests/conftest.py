@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime
+from io import BytesIO
 
 import cloudinary.uploader
 import pytest
@@ -16,7 +17,6 @@ PASSWORD_HASH = generate_password_hash(PASSWORD)
 
 @pytest.fixture(scope="session")
 def _schema():
-    """Create the tables once per test run."""
     app = create_app(TestConfig)
     with app.app_context():
         _db.drop_all()
@@ -182,3 +182,25 @@ def car_listing(vehicle_owner):
     _db.session.add(listing)
     _db.session.commit()
     return listing
+
+
+JPEG = b"\xff\xd8\xff\xe0" + b"0" * 100
+
+
+@pytest.fixture()
+def verified_renter(renter):
+    renter.kyc_status = "verified"
+    _db.session.commit()
+    return renter
+
+
+@pytest.fixture()
+def licence(client, verified_renter, cloudinary_calls):
+    response = client.post(
+        "/api/uploads/licence",
+        data={"file": (BytesIO(JPEG), "licence.jpg")},
+        headers=bearer(verified_renter),
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 201
+    return response.json["url"]

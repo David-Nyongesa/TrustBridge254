@@ -2,6 +2,7 @@ from flask_smorest import Blueprint, abort
 
 from app.extensions import db
 from app.models import Listing
+from app.schemas.agreements import QuoteArgsSchema, QuoteSchema
 from app.schemas.search import (
     AvailabilityArgsSchema,
     AvailabilitySchema,
@@ -9,7 +10,7 @@ from app.schemas.search import (
     ListingPageSchema,
     SearchArgsSchema,
 )
-from app.services import search
+from app.services import rentals, search
 
 blp = Blueprint("listings", __name__, url_prefix="/api/listings", description="Public search")
 
@@ -40,3 +41,10 @@ def get_listing(listing_id):
 def get_availability(args, listing_id):
     listing = _live_listing(listing_id)
     return search.booked_days(listing, args["start"] or search.today_in_nairobi())
+
+
+@blp.route("/<int:listing_id>/quote", methods=["GET"])
+@blp.arguments(QuoteArgsSchema, location="query")
+@blp.response(200, QuoteSchema)
+def get_quote(args, listing_id):
+    return rentals.quote(_live_listing(listing_id), args)

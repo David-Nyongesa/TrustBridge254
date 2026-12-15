@@ -42,7 +42,6 @@ def describe_day(day: date) -> str:
 
 
 def hire_quote(vehicle, days: int, with_driver: bool) -> dict:
-    # Whole weeks at the weekly rate when one is set, the rest by the day, plus the deposit.
     weeks = days // DAYS_IN_WEEK if vehicle.weekly_rate else 0
     rest = days - weeks * DAYS_IN_WEEK
     lines = []
@@ -80,7 +79,6 @@ def move_in_total(unit: Unit) -> Decimal:
 def is_booked(
     listing_id: int, unit_id: int | None, start_at: datetime, end_at: datetime | None
 ) -> bool:
-    # True when an active hold on the vehicle or unit overlaps the period.
     window = cast(func.tstzrange(start_at, end_at), TSTZRANGE)
     query = select(AvailabilityBlock.id).where(
         AvailabilityBlock.is_active,
@@ -93,7 +91,7 @@ def is_booked(
 
 
 def expire_stale() -> int:
-    # Close pending bookings that went unanswered past their deadline; returns how many.
+    """Close pending bookings that went unanswered past their deadline; returns how many."""
     now = datetime.now(UTC)
     stale = db.session.scalars(
         select(RentalRequest)
@@ -223,7 +221,6 @@ def _already_pending(renter_id: int, listing_id: int, unit_id: int | None) -> bo
 
 
 def recipients(listing: Listing) -> list:
-    # The owner, and the assigned agent of a property.
     people = [listing.owner]
     if listing.agent is not None and listing.agent_id != listing.owner_id:
         people.append(listing.agent)
@@ -271,7 +268,6 @@ def create_request(renter, data: dict) -> RentalRequest:
 
 
 def load_for_decision(request_id: int) -> RentalRequest:
-    # Load a request locked for update, so two people cannot decide it at once.
     expire_stale()
     request = db.session.scalar(
         select(RentalRequest).where(RentalRequest.id == request_id).with_for_update()
@@ -342,7 +338,6 @@ def withdraw(request: RentalRequest) -> RentalRequest:
 
 
 def view(request: RentalRequest) -> dict:
-    # The API shape of a request. The licence file itself is never exposed.
     listing = request.listing
     cover = next((photo for photo in listing.photos if photo.is_cover), None)
     start, end = (
@@ -383,4 +378,50 @@ def view(request: RentalRequest) -> dict:
         "decided_at": request.decided_at,
         "expires_at": request.expires_at,
         "created_at": request.created_at,
+    }
+
+
+def quote(listing: Listing, args: dict) -> dict:
+    """What a rental costs for the chosen unit or dates, and whether they are free."""
+    today = today_in_nairobi()
+    if listing.category == "property":
+        unit = db.session.get(Unit, args["unit_id"]) if args["unit_id"] else None
+        if unit is None or unit.listing_id != listing.id:
+            invalid("unit_id", "Choose a unit of this property.")
+        start = args["start_date"] or today
+        free = unit.status == "vacant" and not is_booked(
+            listing.id, unit.id, nairobi_midnight(start), None
+        )
+        lines = [
+            {"label": "First month's rent", "amount": unit.monthly_rent},
+            {"label": "Service charge", "amount": unit.service_charge},
+        ]
+        return {
+            "category": "property",
+            "days": None,
+            "lines": lines,
+            "deposit": unit.deposit,
+            "total": move_in_total(unit),
+            "available": free,
+        }
+    start, end = args["start_date"], args["end_date"]
+    if start is None or end is None:
+        invalid("end_date", "Choose pick-up and return days.")
+    days = (end - start).days
+    if not 1 <= days <= MAX_HIRE_DAYS:
+        invalid("end_date", f"A hire lasts between 1 and {MAX_HIRE_DAYS} days.")
+    vehicle = listing.vehicle
+    if args["with_driver"] and not vehicle.with_driver:
+        invalid("with_driver", "This vehicle is not offered with a driver.")
+    result = hire_quote(vehicle, days, args["with_driver"])
+    free = vehicle.insurance_expires_on >= end and not is_booked(
+        listing.id, None, nairobi_midnight(start), nairobi_midnight(end)
+    )
+    return {
+        "category": listing.category,
+        "days": days,
+        "lines": result["lines"],
+        "deposit": result["deposit"],
+        "total": result["total"],
+        "available": free,
     }

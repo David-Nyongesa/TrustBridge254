@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from app.extensions import db
-from app.models import IdentityCheck, ListingPhoto, RentalRequest
+from app.models import Agreement, IdentityCheck, ListingPhoto, RentalRequest
 from tests.conftest import bearer
 
 DOC = Path(__file__).resolve().parents[2] / "docs" / "permissions.md"
@@ -65,8 +65,48 @@ def world(
             property_listing, vehicle_owner, unit_id=property_listing.units[1].id
         ),
     }
+
+    def agreement_on(number, listing, owner, renter_user, request_key, **fields):
+        row = Agreement(
+            number=number,
+            request_id=requests[request_key],
+            listing_id=listing.id,
+            owner_id=owner.id,
+            renter_id=renter_user.id,
+            start_at=start,
+            rate=10000,
+            **fields,
+        )
+        db.session.add(row)
+        db.session.flush()
+        return row.id
+
+    agreements = {
+        "property": agreement_on(
+            "AG-MATRIX-1",
+            property_listing,
+            landlord,
+            renter,
+            "property",
+            kind="tenancy",
+            unit_id=property_listing.units[0].id,
+            billing_cycle="monthly",
+            due_day=5,
+        ),
+        "car": agreement_on(
+            "AG-MATRIX-2",
+            car_listing,
+            vehicle_owner,
+            renter,
+            "car",
+            kind="vehicle_hire",
+            end_at=start + timedelta(days=2),
+            billing_cycle="daily",
+        ),
+    }
     db.session.commit()
     return {
+        "agreements": agreements,
         "requests": requests,
         "users": dict(
             admin=admin, landlord=landlord, vehicle_owner=vehicle_owner, agent=agent, renter=renter
@@ -90,6 +130,9 @@ def request_id_for(endpoint, role, world):
 
 
 def url_for(endpoint, role, world):
+    if endpoint.startswith("/api/agreements/"):
+        key = "car" if role == "vehicle_owner" else "property"
+        return endpoint.replace("{agreement_id}", str(world["agreements"][key]))
     if endpoint.startswith("/api/rental-requests/"):
         return endpoint.replace("{request_id}", str(request_id_for(endpoint, role, world)))
     if endpoint.startswith("/api/admin/users/"):
@@ -125,6 +168,7 @@ def test_the_table_lists_every_protected_route(app):
         ("GET", "/api/listings"),
         ("GET", "/api/listings/{id}"),
         ("GET", "/api/listings/{id}/availability"),
+        ("GET", "/api/listings/{id}/quote"),
     }
     assert routes - public_listing_reads == documented
 
