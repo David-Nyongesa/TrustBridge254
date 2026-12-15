@@ -39,9 +39,10 @@ def create_admin(name, email, phone, password):
     click.echo(f"Administrator {email} created.")
 
 
-@click.command("expire-requests")
+@click.command("expire-stale")
 @with_appcontext
-def expire_requests():
-    from app.services.rentals import expire_stale
+def expire_stale_records():
+    from app.services import agreements, rentals
 
-    click.echo(f"{expire_stale()} request(s) expired.")
+    click.echo(f"{rentals.expire_stale()} request(s) expired.")
+    click.echo(f"{agreements.expire_unsigned()} agreement(s) expired.")
