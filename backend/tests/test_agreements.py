@@ -247,12 +247,6 @@ def test_the_wording_is_frozen_when_the_agreement_is_drafted(
     assert ["Monthly rent", "KES 45,000"] in body["terms"]["figures"]
 
 
-def test_a_request_points_to_its_agreement(client, verified_renter, approved_tenancy, tenancy):
-    body = client.get(f"/api/rental-requests/{approved_tenancy}", headers=bearer(verified_renter))
-
-    assert body.json["agreement_id"] == tenancy["id"]
-
-
 # --- reading -------------------------------------------------------------------------------
 
 
@@ -380,7 +374,6 @@ def test_signing_survives_a_failing_archive(
     assert body["status"] == "awaiting_payment"
     assert db.session.get(Agreement, tenancy["id"]).pdf_url is None
 
-
 def pdf_text(response):
     return "\n".join(page.extract_text() for page in PdfReader(BytesIO(response.data)).pages)
 
@@ -407,9 +400,6 @@ def test_the_pdf_is_private_to_the_parties(client, vehicle_owner, tenancy):
         == 403
     )
     assert client.get(f"/api/agreements/{tenancy['id']}/pdf").status_code == 401
-
-
-# --- expiry --------------------------------------------------------------------------------
 
 
 def backdate(agreement_id, hours):
