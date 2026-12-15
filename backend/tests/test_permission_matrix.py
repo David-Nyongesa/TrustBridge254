@@ -103,6 +103,27 @@ def world(
             end_at=start + timedelta(days=2),
             billing_cycle="daily",
         ),
+        "landlord_hire": agreement_on(
+            "AG-MATRIX-3",
+            car_listing,
+            vehicle_owner,
+            landlord,
+            "landlord_hire",
+            kind="vehicle_hire",
+            end_at=start + timedelta(days=5),
+            billing_cycle="daily",
+        ),
+        "owner_tenancy": agreement_on(
+            "AG-MATRIX-4",
+            property_listing,
+            landlord,
+            vehicle_owner,
+            "owner_tenancy",
+            kind="tenancy",
+            unit_id=property_listing.units[1].id,
+            billing_cycle="monthly",
+            due_day=5,
+        ),
     }
     db.session.commit()
     return {
@@ -120,6 +141,7 @@ def world(
 
 
 def request_id_for(endpoint, role, world):
+    """A request the role may act on: its own for withdrawing, one sent to it otherwise."""
     requests = world["requests"]
     if endpoint.endswith("/withdraw"):
         return requests.get(
@@ -131,8 +153,15 @@ def request_id_for(endpoint, role, world):
 
 def url_for(endpoint, role, world):
     if endpoint.startswith("/api/agreements/"):
-        key = "car" if role == "vehicle_owner" else "property"
-        return endpoint.replace("{agreement_id}", str(world["agreements"][key]))
+        if endpoint.endswith("/confirm"):  # only the renter confirms, so use a deal they rent
+            key = {"landlord": "landlord_hire", "vehicle_owner": "owner_tenancy"}.get(
+                role, "property"
+            )
+        else:
+            key = "car" if role == "vehicle_owner" else "property"
+        return endpoint.replace("{agreement_id}", str(world["agreements"][key])).replace(
+            "{stage}", "pickup"
+        )
     if endpoint.startswith("/api/rental-requests/"):
         return endpoint.replace("{request_id}", str(request_id_for(endpoint, role, world)))
     if endpoint.startswith("/api/admin/users/"):
