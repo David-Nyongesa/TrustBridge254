@@ -45,6 +45,11 @@ def _visible(agreement_id: int) -> Agreement:
 @blp.arguments(AgreementDraftSchema)
 @blp.response(201, AgreementSchema)
 def draft_agreement(data, request_id):
+    """Draft the agreement for an approved request.
+
+    The unit or vehicle is held for the agreed dates straight away, and the renter has 72 hours
+    to read and sign before the agreement lapses. The wording is fixed at this moment.
+    """
     request = rentals.load_for_decision(request_id)
     if not can_manage_listing(current_user, request.listing):
         abort(403, message=FORBIDDEN)
@@ -56,6 +61,7 @@ def draft_agreement(data, request_id):
 @blp.arguments(AgreementListQuerySchema, location="query")
 @blp.response(200, AgreementPageSchema)
 def my_agreements(args):
+    """Agreements the signed-in user is the renter of, newest first."""
     return _page_of(select(Agreement).where(Agreement.renter_id == current_user.id), args)
 
 
@@ -64,6 +70,7 @@ def my_agreements(args):
 @blp.arguments(AgreementListQuerySchema, location="query")
 @blp.response(200, AgreementPageSchema)
 def owner_agreements(args):
+    """Agreements on listings the user owns, or manages as the assigned agent."""
     query = (
         select(Agreement)
         .join(Listing, Listing.id == Agreement.listing_id)
@@ -76,6 +83,7 @@ def owner_agreements(args):
 @permission_required("can_rent", *MANAGERS)
 @blp.response(200, AgreementSchema)
 def get_agreement(agreement_id):
+    """One agreement with its full wording, for the two parties and the managing agent."""
     return agreements.view(_visible(agreement_id), current_user)
 
 
@@ -84,6 +92,11 @@ def get_agreement(agreement_id):
 @blp.arguments(SignSchema)
 @blp.response(200, AgreementSchema)
 def sign_agreement(data, agreement_id):
+    """Sign by typing your full name as it appears on your account.
+
+    The name, the time and the network address are recorded. When both sides have signed the
+    agreement moves to awaiting payment and a PDF copy is saved.
+    """
     agreements.expire_unsigned()
     agreement = agreements.load(agreement_id, lock=True)
     return agreements.view(
@@ -95,6 +108,7 @@ def sign_agreement(data, agreement_id):
 @permission_required("can_rent", *MANAGERS)
 @blp.doc(responses={200: {"description": "The agreement as a PDF file"}})
 def agreement_pdf_file(agreement_id):
+    """Download the agreement as a PDF."""
     agreement = _visible(agreement_id)
     content = agreement_pdf.render(agreement, *agreements.party_labels(agreement))
     return Response(

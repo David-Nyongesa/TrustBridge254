@@ -21,6 +21,8 @@ from tests.rentals_helpers import (
     unit_of,
 )
 
+# --- applying for a unit -------------------------------------------------------------------
+
 
 def test_a_verified_renter_applies_for_a_unit(client, verified_renter, landlord, property_listing):
     response = apply_for_unit(client, verified_renter, property_listing, occupants=2, message="Hi")
@@ -145,6 +147,9 @@ def test_a_unit_that_belongs_to_a_different_property_is_not_found(
     response = apply(client, verified_renter, property_listing, unit_id=other.units[0].id)
 
     assert response.status_code == 404
+
+
+# --- booking a vehicle ---------------------------------------------------------------------
 
 
 def test_a_self_drive_booking_is_priced_and_expires_in_24_hours(
@@ -307,6 +312,9 @@ def test_a_vehicle_booking_for_a_property_is_refused(client, verified_renter, pr
     assert response.status_code == 422
 
 
+# --- deciding ------------------------------------------------------------------------------
+
+
 @pytest.fixture()
 def pending(client, verified_renter, property_listing):
     return apply_for_unit(client, verified_renter, property_listing).json["id"]
@@ -410,6 +418,9 @@ def test_only_the_renter_can_withdraw_and_only_while_pending(
     assert late.status_code == 409
 
 
+# --- reading -------------------------------------------------------------------------------
+
+
 def test_lists_show_each_side_only_its_own_requests(
     client, verified_renter, renter2, landlord, vehicle_owner, property_listing, car_listing
 ):
@@ -485,6 +496,9 @@ def test_responses_never_carry_contact_details_or_the_licence_file(
 def test_requests_need_a_signed_in_user(client, property_listing):
     assert client.post("/api/rental-requests", json={}).status_code == 401
     assert client.get("/api/me/rental-requests").status_code == 401
+
+
+# --- licence upload ------------------------------------------------------------------------
 
 
 def test_the_licence_is_stored_privately_under_the_renters_folder(

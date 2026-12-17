@@ -1,3 +1,5 @@
+"""The wording of an agreement, built once when it is drafted and stored with it."""
+
 from app.services.policies import POLICIES
 from app.services.rentals import describe_day, kes, nairobi_date
 

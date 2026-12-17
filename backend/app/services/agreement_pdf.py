@@ -1,3 +1,5 @@
+"""Renders an agreement, as stored, to a PDF."""
+
 from fpdf import FPDF
 
 from app.services.rentals import NAIROBI

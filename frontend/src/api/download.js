@@ -1,7 +1,7 @@
 import { API_URL, ApiError } from "./client";
 import { readSession } from "./session";
 
-//Fetches a file that needs the sign-in token and hands it to the browser as a download.
+/** Fetches a file that needs the sign-in token and hands it to the browser as a download. */
 export async function downloadFile(path, filename) {
   let response;
   try {

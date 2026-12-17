@@ -29,6 +29,9 @@ def conversation(client, renter, property_listing):
     return start(client, renter, property_listing).json
 
 
+# --- masking -------------------------------------------------------------------------------
+
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -58,6 +61,9 @@ def test_phone_numbers_and_emails_are_hidden(text):
 )
 def test_ordinary_numbers_are_left_alone(text):
     assert mask_contacts(text) == text
+
+
+# --- starting a conversation ---------------------------------------------------------------
 
 
 def test_a_renter_writes_to_the_owner_and_the_owner_is_told(
@@ -118,6 +124,9 @@ def test_an_agent_cannot_start_a_conversation_and_visitors_must_sign_in(
 ):
     assert start(client, agent, property_listing).status_code == 403
     assert client.post("/api/conversations", json={}).status_code == 401
+
+
+# --- replying and reading ------------------------------------------------------------------
 
 
 def test_the_owner_replies_and_unread_counts_follow_each_side(
@@ -216,6 +225,9 @@ def test_strangers_cannot_read_or_write(client, vehicle_owner, agent, conversati
         )
     assert thread(client, vehicle_owner, 99999).status_code == 404
     assert client.get("/api/conversations", headers=bearer(vehicle_owner)).json["total"] == 0
+
+
+# --- contact details -----------------------------------------------------------------------
 
 
 def test_contact_details_are_hidden_until_there_is_an_agreement(

@@ -1,3 +1,5 @@
+"""Agreements: drafting from an approved request, signing, holds on the calendar and expiry."""
+
 import logging
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
@@ -41,6 +43,7 @@ def load(agreement_id: int, *, lock: bool = False) -> Agreement:
 
 
 def release_hold(agreement: Agreement) -> None:
+    """Free the calendar and the unit when an agreement will never start."""
     for block in db.session.scalars(
         select(AvailabilityBlock).where(AvailabilityBlock.agreement_id == agreement.id)
     ):
@@ -130,6 +133,8 @@ def _same_name(typed: str, expected: str) -> bool:
 
 
 def _archive_pdf(agreement: Agreement) -> None:
+    """Keep a private copy of the signed PDF. Signing never depends on it: the PDF can always
+    be rendered again from the stored terms."""
     pdf = agreement_pdf.render(agreement, *party_labels(agreement))
     try:
         agreement.pdf_url = storage.upload(
@@ -191,6 +196,7 @@ def sign(agreement: Agreement, user, typed_name: str) -> Agreement:
 
 
 def expire_unsigned() -> int:
+    """Lapse agreements still unsigned after 72 hours and free what they were holding."""
     cutoff = datetime.now(UTC) - timedelta(hours=SIGN_HOURS)
     stale = db.session.scalars(
         select(Agreement)

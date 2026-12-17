@@ -61,6 +61,9 @@ def signed_tenancy(client, landlord, verified_renter, tenancy, cloudinary_calls)
     return sign(client, verified_renter, tenancy["id"]).json
 
 
+# --- cancellation policies -----------------------------------------------------------------
+
+
 @pytest.mark.parametrize(
     ("policy", "hours", "percent"),
     [
@@ -77,6 +80,9 @@ def signed_tenancy(client, landlord, verified_renter, tenancy, cloudinary_calls)
 def test_refund_percent_follows_the_policy(policy, hours, percent):
     assert policy in POLICIES
     assert refund_percent(policy, hours) == percent
+
+
+# --- drafting ------------------------------------------------------------------------------
 
 
 def test_a_tenancy_agreement_is_drafted_and_the_unit_is_held(
@@ -247,6 +253,12 @@ def test_the_wording_is_frozen_when_the_agreement_is_drafted(
     assert ["Monthly rent", "KES 45,000"] in body["terms"]["figures"]
 
 
+def test_a_request_points_to_its_agreement(client, verified_renter, approved_tenancy, tenancy):
+    body = client.get(f"/api/rental-requests/{approved_tenancy}", headers=bearer(verified_renter))
+
+    assert body.json["agreement_id"] == tenancy["id"]
+
+
 # --- reading -------------------------------------------------------------------------------
 
 
@@ -286,6 +298,9 @@ def test_lists_show_the_renters_and_the_owners_agreements(
 
     assert [a["id"] for a in mine.json["items"]] == [tenancy["id"]]
     assert theirs.json["total"] == 1 and none.json["total"] == 0 and elsewhere.json["total"] == 0
+
+
+# --- signing -------------------------------------------------------------------------------
 
 
 def test_both_sides_sign_and_the_agreement_moves_to_payment(
@@ -375,6 +390,9 @@ def test_signing_survives_a_failing_archive(
     assert db.session.get(Agreement, tenancy["id"]).pdf_url is None
 
 
+# --- PDF -----------------------------------------------------------------------------------
+
+
 def pdf_text(response):
     return "\n".join(page.extract_text() for page in PdfReader(BytesIO(response.data)).pages)
 
@@ -401,6 +419,9 @@ def test_the_pdf_is_private_to_the_parties(client, vehicle_owner, tenancy):
         == 403
     )
     assert client.get(f"/api/agreements/{tenancy['id']}/pdf").status_code == 401
+
+
+# --- expiry --------------------------------------------------------------------------------
 
 
 def backdate(agreement_id, hours):
@@ -464,6 +485,9 @@ def test_the_expiry_command_lapses_agreements(app, client, tenancy):
 
     assert "1 agreement(s) expired." in result.output
     assert db.session.get(Agreement, tenancy["id"]).status == "expired"
+
+
+# --- quote ---------------------------------------------------------------------------------
 
 
 def test_a_property_quote_lists_the_move_in_costs(client, property_listing):

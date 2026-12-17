@@ -1,3 +1,5 @@
+"""Cancellation policies an owner picks when drafting an agreement."""
+
 POLICIES = {
     "flexible": {
         "label": "Flexible",
@@ -23,6 +25,7 @@ DEFAULT_POLICY = {"tenancy": "moderate", "vehicle_hire": "flexible"}
 
 
 def refund_percent(policy: str, hours_before_start: float) -> int:
+    """Share of the first payment returned when the agreement is cancelled."""
     rule = POLICIES[policy]
     for hours, percent in rule["tiers"]:
         if hours_before_start >= hours:
