@@ -17,6 +17,7 @@ PASSWORD_HASH = generate_password_hash(PASSWORD)
 
 @pytest.fixture(scope="session")
 def _schema():
+    """Create the tables once per test run."""
     app = create_app(TestConfig)
     with app.app_context():
         _db.drop_all()

@@ -46,6 +46,13 @@ def _managed(request: RentalRequest) -> RentalRequest:
 @blp.arguments(RentalRequestInputSchema)
 @blp.response(201, RentalRequestSchema)
 def create_request(data):
+    """Apply for a unit or book a vehicle.
+
+    Needs a verified identity. A booking for a vehicle that is not answered within 24 hours
+    expires. A self-drive hire also needs the driver's licence (uploaded first through
+    `POST /api/uploads/licence`), its expiry date, and a date of birth that meets the
+    vehicle's minimum driver age on the pick-up day.
+    """
     return rentals.view(rentals.create_request(current_user, data))
 
 
@@ -54,7 +61,7 @@ def create_request(data):
 @blp.arguments(RequestListQuerySchema, location="query")
 @blp.response(200, RentalRequestPageSchema)
 def my_requests(args):
-    # Requests the signed-in user has made, newest first.
+    """Requests the signed-in user has made, newest first."""
     rentals.expire_stale()
     return _page_of(select(RentalRequest).where(RentalRequest.renter_id == current_user.id), args)
 
@@ -64,7 +71,7 @@ def my_requests(args):
 @blp.arguments(RequestListQuerySchema, location="query")
 @blp.response(200, RentalRequestPageSchema)
 def incoming_requests(args):
-    # Requests on listings the user owns, or manages as the assigned agent.
+    """Requests on listings the user owns, or manages as the assigned agent."""
     rentals.expire_stale()
     query = (
         select(RentalRequest)
@@ -78,7 +85,7 @@ def incoming_requests(args):
 @permission_required("can_rent", *MANAGERS)
 @blp.response(200, RentalRequestSchema)
 def get_request(request_id):
-    # One request, for the renter who made it or the owner or agent it was sent to.
+    """One request, for the renter who made it or the owner or agent it was sent to."""
     rentals.expire_stale()
     request = db.session.get(RentalRequest, request_id)
     if request is None:
@@ -95,7 +102,7 @@ def get_request(request_id):
 @blp.arguments(DecisionNoteSchema)
 @blp.response(200, RentalRequestSchema)
 def approve_request(data, request_id):
-    # Approve a pending request. The unit or the dates must still be free.
+    """Approve a pending request. The unit or the dates must still be free."""
     request = _managed(rentals.load_for_decision(request_id))
     return rentals.view(rentals.approve(request, current_user, data["note"]))
 
@@ -105,7 +112,7 @@ def approve_request(data, request_id):
 @blp.arguments(ReasonSchema)
 @blp.response(200, RentalRequestSchema)
 def reject_request(data, request_id):
-    # Decline a pending request. The reason is shown to the renter.
+    """Decline a pending request. The reason is shown to the renter."""
     request = _managed(rentals.load_for_decision(request_id))
     return rentals.view(rentals.reject(request, current_user, data["reason"]))
 
@@ -114,7 +121,7 @@ def reject_request(data, request_id):
 @permission_required("can_rent")
 @blp.response(200, RentalRequestSchema)
 def withdraw_request(request_id):
-    # Withdraw your own pending request.
+    """Withdraw your own pending request."""
     request = rentals.load_for_decision(request_id)
     if request.renter_id != current_user.id:
         abort(403, message=FORBIDDEN)

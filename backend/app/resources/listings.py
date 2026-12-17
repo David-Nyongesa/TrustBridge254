@@ -47,4 +47,10 @@ def get_availability(args, listing_id):
 @blp.arguments(QuoteArgsSchema, location="query")
 @blp.response(200, QuoteSchema)
 def get_quote(args, listing_id):
+    """Price a rental before applying.
+
+    For a property, pass `unit_id` (and optionally a move-in `start_date`). For a vehicle, pass
+    `start_date` and `end_date`, and `with_driver` if you want the driver. `available` says
+    whether the unit or those dates are still free.
+    """
     return rentals.quote(_live_listing(listing_id), args)

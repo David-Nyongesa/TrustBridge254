@@ -66,3 +66,10 @@ class TestConfig(Config):
     )
     MESSAGING_BACKEND = "memory"
     CLOUDINARY_URL = "cloudinary://key:secret@test-cloud"
+    # The tests must behave the same on every machine, whatever is in the developer's .env.
+    BEHIND_PROXY = False
+    CORS_ORIGINS = ["http://localhost:5173"]
+    DEV_OUTBOX = False
+    FRONTEND_URL = "http://localhost:5173"
+    RATELIMIT_ENABLED = True
+    RATELIMIT_STORAGE_URI = "memory://"

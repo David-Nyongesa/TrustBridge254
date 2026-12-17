@@ -17,6 +17,7 @@ from app.schemas.fields import KenyanPhone, Password
 @click.password_option(help="At least 8 characters with a letter and a number.")
 @with_appcontext
 def create_admin(name, email, phone, password):
+    """Create an administrator. Administrators cannot sign up through the API."""
     try:
         phone = KenyanPhone().deserialize(phone)
         Password().deserialize(password)
@@ -42,6 +43,7 @@ def create_admin(name, email, phone, password):
 @click.command("expire-stale")
 @with_appcontext
 def expire_stale_records():
+    """Close unanswered booking requests and unsigned agreements. Run it every few minutes."""
     from app.services import agreements, rentals
 
     click.echo(f"{rentals.expire_stale()} request(s) expired.")
@@ -52,6 +54,7 @@ def expire_stale_records():
 @click.argument("number")
 @with_appcontext
 def activate_agreement(number):
+    """Mark a fully signed agreement active without a payment. Local testing only."""
     from flask import current_app
 
     from app.models import Agreement

@@ -58,6 +58,9 @@ def confirm(client, user, agreement_id, stage):
     )
 
 
+# --- handovers: tenancy --------------------------------------------------------------------
+
+
 def test_the_owner_records_a_move_in_and_the_renter_confirms_it(
     client, verified_renter, landlord, unit_deal
 ):
@@ -155,6 +158,9 @@ def test_handover_records_are_listed_for_the_parties_only(
     assert stranger.status_code == 403
 
 
+# --- handovers: vehicle --------------------------------------------------------------------
+
+
 def upload_photo(client, user):
     response = client.post(
         "/api/uploads/handover-photo",
@@ -245,6 +251,9 @@ def test_a_photo_is_stored_under_the_uploaders_folder_and_only_managers_upload(
 
     assert response.status_code == 403
     assert cloudinary_calls["upload"] == []
+
+
+# --- notice --------------------------------------------------------------------------------
 
 
 def test_notice_respects_the_notice_period(client, verified_renter, landlord, unit_deal):
@@ -428,6 +437,9 @@ def test_the_cancellation_terms_follow_each_policys_tiers(unit_deal):
 
     assert [far["refund_percent"], near["refund_percent"], after["refund_percent"]] == [50, 0, 0]
     assert after["hours_before_start"] == 0
+
+
+# --- local activation ---------------------------------------------------------------------
 
 
 def test_the_activate_command_only_works_locally(
